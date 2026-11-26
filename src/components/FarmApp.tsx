@@ -1,0 +1,530 @@
+'use client';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { useApp } from '@/context/AppContext';
+import type { FlowerAnalysisResult } from '@/types';
+import {
+  Camera, Upload, CheckCircle2, XCircle, AlertTriangle, QrCode,
+  Printer, Smartphone, Maximize2, RefreshCw, FileCheck, ShieldAlert,
+  Leaf, Trash2, ArrowUpRight
+} from 'lucide-react';
+
+function QRPrintModal({
+  isOpen,
+  onClose,
+  lotCode,
+  analysis
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  lotCode: string;
+  analysis: FlowerAnalysisResult | null;
+}) {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-md bg-white text-slate-800 rounded-3xl p-6 shadow-2xl border border-slate-200">
+        <div className="text-center mb-4">
+          <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
+            CHỨNG THƯ & TEM QR KIỂM DỊCH THỰC VẬT XUẤT KHẨU
+          </span>
+          <h3 className="text-xl font-black text-slate-900 mt-2 font-mono">{lotCode}</h3>
+          <p className="text-xs text-slate-500">Chuẩn xuất khẩu Sân bay Tokyo Narita (JL752)</p>
+        </div>
+
+        {/* QR Ticket Sticker Design */}
+        <div className="bg-gradient-to-b from-emerald-50 to-white border-2 border-dashed border-emerald-400 rounded-2xl p-5 my-4 text-center space-y-3">
+          <div className="flex justify-between items-center text-[10px] text-slate-500 border-b border-emerald-200 pb-2">
+            <span className="font-bold text-slate-700">ROSASYNC COLD CHAIN LOGISTICS</span>
+            <span className="font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+              BSI LEVEL 2 · PASS
+            </span>
+          </div>
+
+          {/* SVG QR */}
+          <div className="bg-white p-3 rounded-2xl border border-slate-200 inline-block shadow-md">
+            <svg width="130" height="130" viewBox="0 0 120 120">
+              <rect width="120" height="120" fill="white" />
+              <rect x="8" y="8" width="30" height="30" fill="black" rx="2" />
+              <rect x="12" y="12" width="22" height="22" fill="white" rx="1" />
+              <rect x="16" y="16" width="14" height="14" fill="black" rx="1" />
+              <rect x="82" y="8" width="30" height="30" fill="black" rx="2" />
+              <rect x="86" y="12" width="22" height="22" fill="white" rx="1" />
+              <rect x="90" y="16" width="14" height="14" fill="black" rx="1" />
+              <rect x="8" y="82" width="30" height="30" fill="black" rx="2" />
+              <rect x="12" y="86" width="22" height="22" fill="white" rx="1" />
+              <rect x="16" y="90" width="14" height="14" fill="black" rx="1" />
+              {[0,1,0,1,1,0,1].map((v,i) => v ? <rect key={i} x={46+i*7} y={8} width="5" height="5" fill="black" /> : null)}
+              {[1,0,1,0,1,1,0].map((v,i) => v ? <rect key={i} x={46+i*7} y={16} width="5" height="5" fill="black" /> : null)}
+              {[1,1,0,1,0,1,1].map((v,i) => v ? <rect key={i} x={46+i*7} y={24} width="5" height="5" fill="black" /> : null)}
+              {[0,1,1,0,1,0,1,0,1,1].map((v,i) => v ? <rect key={i} x={8+i*11} y={48} width="8" height="5" fill="black" /> : null)}
+              {[1,0,1,1,0,1,0,1,0,1].map((v,i) => v ? <rect key={i} x={8+i*11} y={58} width="8" height="5" fill="black" /> : null)}
+              {[1,0,0,1,0,1,1,0].map((v,i) => v ? <rect key={i} x={46+i*9} y={82} width="6" height="5" fill="black" /> : null)}
+              {[0,1,1,0,1,0,0,1].map((v,i) => v ? <rect key={i} x={46+i*9} y={92} width="6" height="5" fill="black" /> : null)}
+            </svg>
+            <p className="font-mono font-bold text-xs text-slate-900 mt-1">{lotCode}</p>
+          </div>
+
+          <div className="text-left text-xs space-y-1 bg-white p-3 rounded-xl border border-slate-200">
+            <p><strong>Giống hoa:</strong> Lan Hồ Điệp (Phalaenopsis Class A)</p>
+            <p><strong>Nguồn gốc:</strong> HTX Hoa Đà Lạt - Lô 04, Trại Mát</p>
+            <p><strong>Độ nở BSI:</strong> Level 2 (Góc mở {analysis?.petalAngleDegree || 18.5}° · Tin cậy {analysis?.bsiConfidence || 94.6}%)</p>
+            <p><strong>Kiểm dịch:</strong> {analysis?.disease.nameVi || 'Sạch bệnh 100%'}</p>
+            <p><strong>Tiêu chuẩn:</strong> QCVN 01-19:2010/BNNPTNT & TCCS 08:2020</p>
+            <p><strong>Làm lạnh sơ bộ:</strong> 13°C – 15°C trong 2.0 giờ</p>
+            <p><strong>Phương tiện:</strong> Xe lạnh 3PL DL-79B → Sân bay TSN</p>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={() => window.print()}
+            className="flex-1 flex items-center justify-center gap-1.5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/30"
+          >
+            <Printer className="w-4 h-4" /> In Tem Nhãn Dán Thùng Xốp
+          </button>
+          <button
+            onClick={onClose}
+            className="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function FarmApp() {
+  const { lot } = useApp();
+  const [deviceMode, setDeviceMode] = useState<'MOBILE_FRAME' | 'FULL_WIDTH'>('MOBILE_FRAME');
+  
+  // State ảnh tải lên & phân tích
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<FlowerAnalysisResult | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Gọi API AI phân tích ảnh
+  const analyzeFlowerImage = useCallback(async (imageBase64: string, fileName: string) => {
+    setIsAnalyzing(true);
+    try {
+      const res = await fetch('/api/ai/flower-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64,
+          fileName
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setAnalysisResult(data.data);
+      }
+    } catch (err) {
+      console.error('Flower analysis API error:', err);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, []);
+
+  // Xử lý khi người dùng chọn file ảnh từ máy tính hoặc điện thoại
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
+  };
+
+  const processSelectedFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setUploadedImage(base64);
+      setUploadedFileName(file.name);
+      analyzeFlowerImage(base64, file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      processSelectedFile(file);
+    }
+  };
+
+  const handleClearImage = () => {
+    setUploadedImage(null);
+    setUploadedFileName(null);
+    setAnalysisResult(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const isExportEligible = analysisResult?.decision === 'EXPORT_PASS';
+  const isQuarantineReject = analysisResult?.decision === 'QUARANTINE_REJECT';
+  const isDomesticDowngrade = analysisResult?.decision === 'DOMESTIC_DOWNGRADE';
+
+  const farmContent = (
+    <div className="bg-[#070b14] text-white rounded-[40px] p-4 md:p-6 shadow-2xl border-4 border-slate-800 relative overflow-hidden flex flex-col justify-between max-w-sm sm:max-w-md mx-auto min-h-[760px]">
+      {/* Top Mobile Status Bar */}
+      <div className="flex justify-between items-center text-[11px] text-slate-400 mb-2 px-2">
+        <span className="font-semibold text-white">09:41</span>
+        <div className="w-24 h-3.5 bg-slate-900 rounded-full mx-auto" />
+        <div className="flex items-center gap-1.5 font-mono text-[10px]">
+          <span>5G</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      {/* App Header */}
+      <div className="flex items-center justify-between mb-3 px-1">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-white p-1 shadow-md flex items-center justify-center overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="RosaSync" className="w-full h-full object-contain" />
+          </div>
+          <div>
+            <span className="font-black text-white text-base tracking-wide block leading-none">RosaFarm</span>
+            <span className="text-[9px] text-slate-400 font-medium">Giám Sát & Đánh Giá Nụ Hoa</span>
+          </div>
+        </div>
+        <span className="text-[10px] bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-500/20">
+          HTX Đà Lạt • Lô 04
+        </span>
+      </div>
+
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept="image/*"
+        className="hidden"
+      />
+
+      {/* Upload Zone / Viewfinder */}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`relative rounded-3xl bg-[#0b1120] border-2 transition-all p-3 overflow-hidden mb-3 shadow-inner ${
+          isDragging ? 'border-blue-500 bg-blue-950/20' : 'border-slate-800'
+        }`}
+      >
+        {/* Top Header inside frame */}
+        <div className="flex items-center justify-between mb-2">
+          <span className="bg-emerald-950/80 text-emerald-400 font-mono font-bold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-emerald-800/80 inline-flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            AI TARGET: NỤ GỐC SỐ 1
+          </span>
+          {uploadedFileName && (
+            <span className="text-[10px] text-slate-400 font-mono truncate max-w-[130px]">
+              {uploadedFileName}
+            </span>
+          )}
+        </div>
+
+        {/* Viewport: Upload Box if empty, or Image Display if uploaded */}
+        <div className="relative w-full h-52 bg-[#050811] rounded-2xl flex items-center justify-center overflow-hidden border border-slate-800/80">
+          {uploadedImage ? (
+            <div className="relative w-full h-full flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={uploadedImage}
+                alt="Ảnh nụ hoa đã tải lên"
+                className={`w-full h-full object-contain transition-all duration-300 ${
+                  analysisResult && !analysisResult.imageQualityOk ? 'blur-sm opacity-50' : ''
+                }`}
+              />
+
+              {/* Angle Tag if detected */}
+              {analysisResult && (
+                <div className="absolute top-2 right-2 bg-black/80 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-mono text-yellow-400 font-bold border border-yellow-400/40">
+                  GÓC: {analysisResult.petalAngleDegree}°
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Upload Call to Action */
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="flex flex-col items-center justify-center p-6 text-center cursor-pointer group hover:bg-slate-900/60 transition-colors w-full h-full"
+            >
+              <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform mb-3 shadow-inner">
+                <Upload className="w-7 h-7" />
+              </div>
+              <p className="font-bold text-xs text-white">
+                Bấm để tải ảnh nụ hoa hoặc Kéo thả vào đây
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                Hỗ trợ ảnh chụp JPG, PNG hoặc camera điện thoại
+              </p>
+            </div>
+          )}
+
+          {/* 4 Viewfinder Target Brackets */}
+          <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-emerald-400 pointer-events-none" />
+          <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-emerald-400 pointer-events-none" />
+          <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-emerald-400 pointer-events-none" />
+          <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-emerald-400 pointer-events-none" />
+
+          {/* Scanning Line Animation */}
+          {isAnalyzing && (
+            <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse top-1/2 -translate-y-1/2 shadow-lg shadow-emerald-400/50" />
+          )}
+
+          {/* Bottom tag inside viewfinder */}
+          {analysisResult && (
+            <div className="absolute bottom-2 inset-x-2 flex justify-between items-center text-[10px] px-1 pointer-events-none">
+              <span className="text-slate-300 font-mono bg-black/70 px-1.5 py-0.5 rounded">
+                BSI CẤP {analysisResult.bsiLevel}
+              </span>
+              <span className={`font-bold px-2 py-0.5 rounded border ${
+                isExportEligible
+                  ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/40'
+                  : isQuarantineReject
+                  ? 'bg-red-950/90 text-red-300 border-red-500/40'
+                  : 'bg-amber-950/90 text-amber-300 border-amber-500/40'
+              }`}>
+                TIN CẬY {analysisResult.bsiConfidence}%
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2 mt-2.5">
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="flex-1 py-2.5 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <Upload className="w-4 h-4" />
+            <span>{uploadedImage ? 'Chọn Ảnh Khác' : 'Tải Ảnh Hoa Lên'}</span>
+          </button>
+
+          {uploadedImage && (
+            <>
+              <button
+                onClick={() => {
+                  if (uploadedImage && uploadedFileName) {
+                    analyzeFlowerImage(uploadedImage, uploadedFileName);
+                  }
+                }}
+                disabled={isAnalyzing}
+                className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                title="Quét lại"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isAnalyzing ? 'animate-spin' : ''}`} />
+                <span>Quét Lại</span>
+              </button>
+
+              <button
+                onClick={handleClearImage}
+                className="py-2.5 px-3 bg-slate-800 hover:bg-red-950/70 text-slate-400 hover:text-red-400 rounded-xl text-xs font-bold transition-all border border-slate-700"
+                title="Xóa ảnh"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Result Section */}
+      {analysisResult ? (
+        <div className="space-y-2 mb-3 animate-fadeIn">
+          {/* Decision Banner */}
+          <div className={`rounded-2xl p-3 border shadow-md transition-all ${
+            isExportEligible
+              ? 'bg-emerald-950/80 border-emerald-500/70 text-emerald-100'
+              : isQuarantineReject
+              ? 'bg-red-950/80 border-red-500/70 text-red-100'
+              : 'bg-amber-950/80 border-amber-500/70 text-amber-100'
+          }`}>
+            <div className="flex items-start gap-2">
+              {isExportEligible && <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />}
+              {isQuarantineReject && <ShieldAlert className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />}
+              {isDomesticDowngrade && <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />}
+              <div>
+                <p className="font-black text-xs tracking-tight">
+                  {analysisResult.decisionTitle}
+                </p>
+                <p className="text-[11px] mt-1 leading-snug opacity-90">
+                  {analysisResult.decisionDetail}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Plant Pathology & MADR Regulations Card */}
+          <div className="bg-[#0b1120] rounded-2xl border border-slate-800 p-3 text-xs space-y-1.5">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
+              <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                <FileCheck className="w-3.5 h-3.5 text-blue-400" />
+                TIÊU CHUẨN BỘ NÔNG NGHIỆP & PTNT
+              </span>
+              <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                QCVN 01-19:2010
+              </span>
+            </div>
+
+            <div className="space-y-1 pt-0.5 text-[11px]">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400">Tình trạng bệnh:</span>
+                <span className="font-bold text-right" style={{ color: analysisResult.disease.color }}>
+                  {analysisResult.disease.nameVi}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400">Tên khoa học:</span>
+                <span className="font-mono italic text-slate-300 text-right text-[10px]">
+                  {analysisResult.disease.nameScientific}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400">Kiểm dịch thực vật:</span>
+                <span className={`font-bold text-right text-[10px] px-1.5 py-0.5 rounded ${
+                  analysisResult.disease.quarantineRisk
+                    ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                }`}>
+                  {analysisResult.disease.quarantineRisk ? '⚠️ ĐỐI TƯỢNG KIỂM DỊCH' : '✔ AN TOÀN KIỂM DỊCH'}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400">Khuyến nghị xử lý:</span>
+                <span className="text-slate-300 text-right text-[10px] max-w-[200px] leading-tight">
+                  {analysisResult.disease.actionRecommendation}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Empty State Hint */
+        <div className="bg-[#0b1120] rounded-2xl border border-slate-800 p-4 text-center mb-3">
+          <p className="text-xs text-slate-400">
+            Chưa có hình ảnh nụ hoa. Vui lòng bấm <strong>Tải Ảnh Hoa Lên</strong> để hệ thống AI tự động phân tích độ nở BSI và kiểm tra bệnh hại thực vật.
+          </p>
+        </div>
+      )}
+
+      {/* Backward Schedule */}
+      <div className="bg-[#0b1120] rounded-2xl border border-slate-800 p-3 mb-3 text-xs space-y-1.5">
+        <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1">
+          <span>LẬP LỊCH NGƯỢC (BAY JL752 23:00)</span>
+          <span className="text-yellow-400 font-mono">BUFFER +90P</span>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">06:30</span>
+            <span className="text-slate-300 font-medium">Cắt hoa tại ruộng Đà Lạt</span>
+            <span className="text-[10px] text-slate-500">BSI Cấp 2</span>
+          </div>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-mono text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded">08:00</span>
+            <span className="text-slate-300 font-medium">Làm lạnh sơ bộ (Precooling)</span>
+            <span className="text-[10px] text-slate-500">14°C trong 2h</span>
+          </div>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-mono text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded">10:30</span>
+            <span className="text-slate-300 font-medium">Xe lạnh 3PL nhận hàng</span>
+            <span className="text-[10px] text-emerald-400 font-bold">Zero-Wait</span>
+          </div>
+        </div>
+      </div>
+
+      {/* QR Lot ID Button */}
+      <div>
+        {isExportEligible ? (
+          <button
+            onClick={() => setIsQrModalOpen(true)}
+            className="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl font-black text-xs md:text-sm tracking-wide shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-95"
+          >
+            <QrCode className="w-5 h-5" />
+            <span>In Tem QR Lot ID Xuất Khẩu: {lot.lotCode}</span>
+          </button>
+        ) : (
+          <button
+            disabled
+            className="w-full py-3 px-4 bg-slate-800 text-slate-500 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed border border-slate-700/60"
+          >
+            <XCircle className="w-4 h-4 text-red-400" />
+            <span>
+              {analysisResult 
+                ? 'Khóa In Mã QR — Hoa Không Đạt Chuẩn Xuất Khẩu' 
+                : 'Vui Lòng Tải Ảnh Lên Để Đánh Giá'}
+            </span>
+          </button>
+        )}
+      </div>
+
+      <QRPrintModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        lotCode={lot.lotCode}
+        analysis={analysisResult}
+      />
+    </div>
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+      {/* Top Banner & Control Mode Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0b1120] rounded-2xl p-4 border border-slate-800 shadow-xl">
+        <div>
+          <h2 className="text-base font-black text-white flex items-center gap-2">
+            <span>RosaFarm — AI Vision & Chẩn Đoán Bệnh Hoa Lan Hồ Điệp</span>
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Tiêu chuẩn kiểm dịch thực vật <strong>Bộ Nông nghiệp & PTNT Việt Nam (QCVN 01-19:2010)</strong>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={() => setDeviceMode('MOBILE_FRAME')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              deviceMode === 'MOBILE_FRAME'
+                ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Smartphone className="w-4 h-4" /> Khung Di Động
+          </button>
+          <button
+            onClick={() => setDeviceMode('FULL_WIDTH')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              deviceMode === 'FULL_WIDTH'
+                ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Maximize2 className="w-4 h-4" /> Mở Rộng
+          </button>
+        </div>
+      </div>
+
+      {/* Main Farm Interface Rendering */}
+      <div className="py-2 flex justify-center">
+        {farmContent}
+      </div>
+    </div>
+  );
+}

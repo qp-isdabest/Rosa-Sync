@@ -1,0 +1,246 @@
+{
+  "scenario": "TC01",
+  "incidents": {
+    "TC01": {
+      "isActive": false,
+      "triggeredAt": "",
+      "tempSpike": 0,
+      "delayMinutes": 0,
+      "incidentLocation": "",
+      "aiAnalysisTimeSeconds": 0,
+      "options": [
+        {
+          "id": "PA1",
+          "title": "PA 1: Giữ nguyên lịch cũ",
+          "titleShort": "Giữ nguyên lịch cũ",
+          "isAiRecommended": false,
+          "actionSummary": "Tiếp tục đi Tân Sơn Nhất. Dự kiến đến lúc 20:45 (trễ Cut-off 45p), hoa lưu kho chờ chuyến sáng mai.",
+          "logisticsDetail": "Xe tiếp tục chạy khi đèo thông → Đến TSN lúc 20:45 → Trễ giờ cắt máng 20:00 → Hoa phải lưu bãi kho thường qua đêm chờ chuyến bay sáng hôm sau.",
+          "biologicalLossPct": 65,
+          "additionalCostVND": 0,
+          "preservedValueVND": 70000000,
+          "preservedValuePct": 42,
+          "pros": [
+            "Không mất phí đổi vé máy bay",
+            "Không cần gọi đổi điều xe khẩn cấp"
+          ],
+          "cons": [
+            "Hao hụt sinh học lên đến 65%",
+            "Nguy cơ hoa bung nở trước hạn khi đến Nhật Bản",
+            "Chỉ thu hồi khoảng 70.000.000 Đ (Mất 130.000.000 Đ)"
+          ],
+          "color": "#EF4444",
+          "badgeText": "Hao hụt sinh học: -65%"
+        },
+        {
+          "id": "PA2",
+          "title": "PA 2: Đổi chuyến bay đêm + Bù lạnh",
+          "titleShort": "Đổi chuyến bay đêm + Bù lạnh (AI Khuyên)",
+          "isAiRecommended": true,
+          "actionSummary": "Đổi sang chuyến JL758 (Cut-off 23:30) + thuê kho làm lạnh nhanh cấp tốc tại Tân Sơn Nhất.",
+          "logisticsDetail": "Tự động kích hoạt booking chuyến bay đêm JL758 (Cut-off 23:30) → Xe đến TSN lúc 20:45 → Chuyển ngay vào phòng làm lạnh nhanh tại cảng TSN để hạ nhiệt độ về 13-14°C → Bốc hàng lên chuyến đêm.",
+          "biologicalLossPct": 15,
+          "additionalCostVND": 14000000,
+          "preservedValueVND": 170000000,
+          "preservedValuePct": 82,
+          "pros": [
+            "Bảo toàn 170.000.000 Đ (82-85% giá trị lô hàng)",
+            "Hoa được hạ nhiệt ngay, triệt tiêu sốc nhiệt",
+            "Giao hàng đúng hẹn cho khách Nhật Bản"
+          ],
+          "cons": [
+            "Phí đổi vé bay đêm & thuê kho lạnh cấp tốc: 14.000.000 Đ"
+          ],
+          "color": "#16A34A",
+          "badgeText": "⭐ AI ĐỀ XUẤT TỐI ƯU"
+        },
+        {
+          "id": "PA3",
+          "title": "PA 3: Chuyển hướng xả hàng",
+          "titleShort": "Chuyển hướng xả hàng nội địa",
+          "isAiRecommended": false,
+          "actionSummary": "Hủy bay, rẽ nhánh đưa hoa về bán sỉ tại chợ đầu mối Thủ Đức (TP.HCM) với giá 65% thị trường.",
+          "logisticsDetail": "Hủy booking chuyến bay xuất khẩu → Chỉ đạo tài xế rẽ nhánh tại ngã ba Dầu Giây về Chợ đầu mối Nông sản Thủ Đức → Bán xả hàng sỉ trong đêm.",
+          "biologicalLossPct": 35,
+          "additionalCostVND": 0,
+          "preservedValueVND": 130000000,
+          "preservedValuePct": 65,
+          "pros": [
+            "Thu hồi tiền mặt ngay 130.000.000 Đ",
+            "Không mất phí lưu kho sân bay hay đổi vé"
+          ],
+          "cons": [
+            "Mất uy tín hợp đồng xuất khẩu Nhật Bản",
+            "Chiết khấu xả hàng -35% so với giá trị ban đầu"
+          ],
+          "color": "#D97706",
+          "badgeText": "Chiết khấu xả hàng: -35%"
+        }
+      ],
+      "selectedOption": null,
+      "approvedAt": null,
+      "approvedBy": null
+    },
+    "TC02": {
+      "isActive": false,
+      "triggeredAt": "",
+      "tempSpike": 22.5,
+      "delayMinutes": 45,
+      "incidentLocation": "Km 112, Đèo Bảo Lộc",
+      "aiAnalysisTimeSeconds": 3.8,
+      "options": [
+        {
+          "id": "PA1",
+          "title": "PA 1: Giữ nguyên lịch cũ",
+          "titleShort": "Giữ nguyên lịch cũ",
+          "isAiRecommended": false,
+          "actionSummary": "Tiếp tục đi Tân Sơn Nhất. Dự kiến đến lúc 20:45 (trễ Cut-off 45p), hoa lưu kho chờ chuyến sáng mai.",
+          "logisticsDetail": "Xe tiếp tục chạy khi đèo thông → Đến TSN lúc 20:45 → Trễ giờ cắt máng 20:00 → Hoa phải lưu bãi kho thường qua đêm chờ chuyến bay sáng hôm sau.",
+          "biologicalLossPct": 65,
+          "additionalCostVND": 0,
+          "preservedValueVND": 70000000,
+          "preservedValuePct": 42,
+          "pros": [
+            "Không mất phí đổi vé máy bay",
+            "Không cần gọi đổi điều xe khẩn cấp"
+          ],
+          "cons": [
+            "Hao hụt sinh học lên đến 65%",
+            "Nguy cơ hoa bung nở trước hạn khi đến Nhật Bản",
+            "Chỉ thu hồi khoảng 70.000.000 Đ (Mất 130.000.000 Đ)"
+          ],
+          "color": "#EF4444",
+          "badgeText": "Hao hụt sinh học: -65%"
+        },
+        {
+          "id": "PA2",
+          "title": "PA 2: Đổi chuyến bay đêm + Bù lạnh",
+          "titleShort": "Đổi chuyến bay đêm + Bù lạnh (AI Khuyên)",
+          "isAiRecommended": true,
+          "actionSummary": "Đổi sang chuyến JL758 (Cut-off 23:30) + thuê kho làm lạnh nhanh cấp tốc tại Tân Sơn Nhất.",
+          "logisticsDetail": "Tự động kích hoạt booking chuyến bay đêm JL758 (Cut-off 23:30) → Xe đến TSN lúc 20:45 → Chuyển ngay vào phòng làm lạnh nhanh tại cảng TSN để hạ nhiệt độ về 13-14°C → Bốc hàng lên chuyến đêm.",
+          "biologicalLossPct": 15,
+          "additionalCostVND": 14000000,
+          "preservedValueVND": 170000000,
+          "preservedValuePct": 82,
+          "pros": [
+            "Bảo toàn 170.000.000 Đ (82-85% giá trị lô hàng)",
+            "Hoa được hạ nhiệt ngay, triệt tiêu sốc nhiệt",
+            "Giao hàng đúng hẹn cho khách Nhật Bản"
+          ],
+          "cons": [
+            "Phí đổi vé bay đêm & thuê kho lạnh cấp tốc: 14.000.000 Đ"
+          ],
+          "color": "#16A34A",
+          "badgeText": "⭐ AI ĐỀ XUẤT TỐI ƯU"
+        },
+        {
+          "id": "PA3",
+          "title": "PA 3: Chuyển hướng xả hàng",
+          "titleShort": "Chuyển hướng xả hàng nội địa",
+          "isAiRecommended": false,
+          "actionSummary": "Hủy bay, rẽ nhánh đưa hoa về bán sỉ tại chợ đầu mối Thủ Đức (TP.HCM) với giá 65% thị trường.",
+          "logisticsDetail": "Hủy booking chuyến bay xuất khẩu → Chỉ đạo tài xế rẽ nhánh tại ngã ba Dầu Giây về Chợ đầu mối Nông sản Thủ Đức → Bán xả hàng sỉ trong đêm.",
+          "biologicalLossPct": 35,
+          "additionalCostVND": 0,
+          "preservedValueVND": 130000000,
+          "preservedValuePct": 65,
+          "pros": [
+            "Thu hồi tiền mặt ngay 130.000.000 Đ",
+            "Không mất phí lưu kho sân bay hay đổi vé"
+          ],
+          "cons": [
+            "Mất uy tín hợp đồng xuất khẩu Nhật Bản",
+            "Chiết khấu xả hàng -35% so với giá trị ban đầu"
+          ],
+          "color": "#D97706",
+          "badgeText": "Chiết khấu xả hàng: -35%"
+        }
+      ],
+      "selectedOption": null,
+      "approvedAt": null,
+      "approvedBy": null,
+      "driverReport": null
+    },
+    "TC03": {
+      "isActive": false,
+      "triggeredAt": "",
+      "tempSpike": 0,
+      "delayMinutes": 0,
+      "incidentLocation": "",
+      "aiAnalysisTimeSeconds": 0,
+      "options": [
+        {
+          "id": "PA1",
+          "title": "PA 1: Giữ nguyên lịch cũ",
+          "titleShort": "Giữ nguyên lịch cũ",
+          "isAiRecommended": false,
+          "actionSummary": "Tiếp tục đi Tân Sơn Nhất. Dự kiến đến lúc 20:45 (trễ Cut-off 45p), hoa lưu kho chờ chuyến sáng mai.",
+          "logisticsDetail": "Xe tiếp tục chạy khi đèo thông → Đến TSN lúc 20:45 → Trễ giờ cắt máng 20:00 → Hoa phải lưu bãi kho thường qua đêm chờ chuyến bay sáng hôm sau.",
+          "biologicalLossPct": 65,
+          "additionalCostVND": 0,
+          "preservedValueVND": 70000000,
+          "preservedValuePct": 42,
+          "pros": [
+            "Không mất phí đổi vé máy bay",
+            "Không cần gọi đổi điều xe khẩn cấp"
+          ],
+          "cons": [
+            "Hao hụt sinh học lên đến 65%",
+            "Nguy cơ hoa bung nở trước hạn khi đến Nhật Bản",
+            "Chỉ thu hồi khoảng 70.000.000 Đ (Mất 130.000.000 Đ)"
+          ],
+          "color": "#EF4444",
+          "badgeText": "Hao hụt sinh học: -65%"
+        },
+        {
+          "id": "PA2",
+          "title": "PA 2: Đổi chuyến bay đêm + Bù lạnh",
+          "titleShort": "Đổi chuyến bay đêm + Bù lạnh (AI Khuyên)",
+          "isAiRecommended": true,
+          "actionSummary": "Đổi sang chuyến JL758 (Cut-off 23:30) + thuê kho làm lạnh nhanh cấp tốc tại Tân Sơn Nhất.",
+          "logisticsDetail": "Tự động kích hoạt booking chuyến bay đêm JL758 (Cut-off 23:30) → Xe đến TSN lúc 20:45 → Chuyển ngay vào phòng làm lạnh nhanh tại cảng TSN để hạ nhiệt độ về 13-14°C → Bốc hàng lên chuyến đêm.",
+          "biologicalLossPct": 15,
+          "additionalCostVND": 14000000,
+          "preservedValueVND": 170000000,
+          "preservedValuePct": 82,
+          "pros": [
+            "Bảo toàn 170.000.000 Đ (82-85% giá trị lô hàng)",
+            "Hoa được hạ nhiệt ngay, triệt tiêu sốc nhiệt",
+            "Giao hàng đúng hẹn cho khách Nhật Bản"
+          ],
+          "cons": [
+            "Phí đổi vé bay đêm & thuê kho lạnh cấp tốc: 14.000.000 Đ"
+          ],
+          "color": "#16A34A",
+          "badgeText": "⭐ AI ĐỀ XUẤT TỐI ƯU"
+        },
+        {
+          "id": "PA3",
+          "title": "PA 3: Chuyển hướng xả hàng",
+          "titleShort": "Chuyển hướng xả hàng nội địa",
+          "isAiRecommended": false,
+          "actionSummary": "Hủy bay, rẽ nhánh đưa hoa về bán sỉ tại chợ đầu mối Thủ Đức (TP.HCM) với giá 65% thị trường.",
+          "logisticsDetail": "Hủy booking chuyến bay xuất khẩu → Chỉ đạo tài xế rẽ nhánh tại ngã ba Dầu Giây về Chợ đầu mối Nông sản Thủ Đức → Bán xả hàng sỉ trong đêm.",
+          "biologicalLossPct": 35,
+          "additionalCostVND": 0,
+          "preservedValueVND": 130000000,
+          "preservedValuePct": 65,
+          "pros": [
+            "Thu hồi tiền mặt ngay 130.000.000 Đ",
+            "Không mất phí lưu kho sân bay hay đổi vé"
+          ],
+          "cons": [
+            "Mất uy tín hợp đồng xuất khẩu Nhật Bản",
+            "Chiết khấu xả hàng -35% so với giá trị ban đầu"
+          ],
+          "color": "#D97706",
+          "badgeText": "Chiết khấu xả hàng: -35%"
+        }
+      ],
+      "selectedOption": null,
+      "approvedAt": null,
+      "approvedBy": null
+    }
+  }
+}

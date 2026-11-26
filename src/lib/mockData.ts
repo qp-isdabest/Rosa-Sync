@@ -1,0 +1,261 @@
+import type { 
+  CurrentUser, FlowerLot, BackwardSchedule, IoTTelemetry, 
+  RosaClockState, IncidentState, DecisionOption, SimScenario, RolePermissions, UserRole
+} from '@/types';
+
+// ============================================================
+// USERS - 5 vai trò theo đúng phân công trong tài liệu
+// ============================================================
+export const MOCK_USERS: Record<UserRole, CurrentUser> = {
+  ADMIN: {
+    id: 'u001', name: 'Nguyễn Nhật Lập', role: 'ADMIN',
+    title: 'Trưởng nhóm / Giám đốc điều hành', unit: 'RosaSync · HCM-UTE',
+    avatar: 'NL', color: '#7C3AED'
+  },
+  COORDINATOR: {
+    id: 'u002', name: 'Phạm Hữu Thọ', role: 'COORDINATOR',
+    title: 'Điều phối viên Chuỗi lạnh 3PL', unit: 'Trung tâm Điều phối Logistics',
+    avatar: 'HT', color: '#2563EB'
+  },
+  FARM_TECH: {
+    id: 'u003', name: 'Lê Đàm Nguyên', role: 'FARM_TECH',
+    title: 'Kỹ thuật viên Nông trại Đà Lạt', unit: 'HTX Hoa Đà Lạt - Trại Mát',
+    avatar: 'ĐN', color: '#16A34A'
+  },
+  VIEWER: {
+    id: 'u004', name: 'Nguyễn Thành Lâm', role: 'VIEWER',
+    title: 'Chuyên viên Khảo sát & Đánh giá', unit: 'Ban Giám sát & Quản trị Rủi ro',
+    avatar: 'TL', color: '#D97706'
+  },
+  GUEST: {
+    id: 'u005', name: 'Phan Thế Quân (Tài xế DL-79B)', role: 'GUEST',
+    title: 'Tài xế xe lạnh 3PL / Đối tác', unit: 'Đội xe Vận tải lạnh Tuyến Đà Lạt - TSN',
+    avatar: 'TQ', color: '#059669'
+  }
+};
+
+// ============================================================
+// PERMISSIONS - Ma trận phân quyền 5 Role
+// ============================================================
+export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
+  ADMIN: {
+    canSeeContractValue: true, canApproveIncident: true, canSubmitBSI: false,
+    canGenerateQR: false, canViewControlTower: true, canViewFarmApp: true,
+    canManageSchedule: true, canCallDriver: true, canViewReports: true,
+    canManageUsers: true
+  },
+  COORDINATOR: {
+    canSeeContractValue: true, canApproveIncident: false, canSubmitBSI: false,
+    canGenerateQR: true, canViewControlTower: true, canViewFarmApp: true,
+    canManageSchedule: true, canCallDriver: true, canViewReports: true,
+    canManageUsers: false
+  },
+  FARM_TECH: {
+    canSeeContractValue: false, canApproveIncident: false, canSubmitBSI: true,
+    canGenerateQR: true, canViewControlTower: false, canViewFarmApp: true,
+    canManageSchedule: false, canCallDriver: false, canViewReports: false,
+    canManageUsers: false
+  },
+  VIEWER: {
+    canSeeContractValue: false, canApproveIncident: false, canSubmitBSI: false,
+    canGenerateQR: false, canViewControlTower: true, canViewFarmApp: true,
+    canManageSchedule: false, canCallDriver: false, canViewReports: true,
+    canManageUsers: false
+  },
+  GUEST: {
+    canSeeContractValue: false, canApproveIncident: false, canSubmitBSI: false,
+    canGenerateQR: false, canViewControlTower: false, canViewFarmApp: false,
+    canManageSchedule: false, canCallDriver: false, canViewReports: false,
+    canManageUsers: false
+  }
+};
+
+// ============================================================
+// LOT DATA - Lô hàng Lan Hồ Điệp mẫu chuẩn
+// ============================================================
+export const MOCK_LOT: FlowerLot = {
+  id: 'lot089', lotCode: 'LOT-DL-2026-089',
+  flowerVariety: 'Lan Hồ Điệp (Phalaenopsis)', flowerVarietyEn: 'Phalaenopsis Orchid Class A',
+  exportMarket: 'Tokyo, Nhật Bản (Cảng hàng không Narita - JL752)',
+  contractValueVND: 200_000_000, quantityStems: 2500,
+  bsiLevel: 2, bsiConfidence: 92.4, petalAngleDegree: 18.5,
+  farmLocation: 'HTX Hoa Đà Lạt - Lô 04, Trại Mát, TP. Đà Lạt',
+  farmOwner: 'Hộ nông dân liên kết HTX Đà Lạt',
+  harvestTime: '06:30', precoolingTargetTempMin: 12,
+  precoolingTargetTempMax: 15, precoolingDurationHours: 2.0,
+  vehicleId: 'DL-79B', status: 'IN_TRANSIT',
+  qrLotId: 'LOT-DL-2026-089'
+};
+
+// ============================================================
+// BACKWARD SCHEDULE - Thuật toán lập lịch ngược chuẩn
+// ============================================================
+export const MOCK_SCHEDULE: BackwardSchedule = {
+  flightNumber: 'JL752', flightRoute: 'Tân Sơn Nhất (SGN) → Tokyo Narita (NRT)',
+  flightDepartureTime: '23:00', cutoffTime: '20:00',
+  airportBufferHours: 3, transitHours: 6,
+  passRiskBufferMinutes: 90, precoolingHours: 2.0, packagingHours: 1.0,
+  calculatedDepartureTime: '10:30', calculatedPrecoolingStart: '08:00',
+  calculatedHarvestTime: '06:30'
+};
+
+// ============================================================
+// IoT DATA by Scenario
+// ============================================================
+export const IOT_BY_SCENARIO: Record<SimScenario, IoTTelemetry> = {
+  TC01: {
+    tempCurrent: 14.1, tempSafeMin: 13, tempSafeMax: 15,
+    humidityCurrent: 87, humidityMin: 85, humidityMax: 90,
+    locationName: 'Km 68, QL 20 — Madaguôi, Lâm Đồng',
+    gpsLat: 11.5564, gpsLng: 107.8126,
+    vehicleSpeed: 68, vehicleId: 'DL-79B',
+    driverName: 'Phan Thế Quân (SĐT: 0912-345-678)', transitDelayMinutes: 0,
+    estimatedArrivalTime: '19:15'
+  },
+  TC02: {
+    tempCurrent: 22.5, tempSafeMin: 13, tempSafeMax: 15,
+    humidityCurrent: 64, humidityMin: 85, humidityMax: 90,
+    locationName: 'Km 112, Đèo Bảo Lộc — Điểm sạt lở / kẹt xe',
+    gpsLat: 11.9411, gpsLng: 107.7920,
+    vehicleSpeed: 0, vehicleId: 'DL-79B',
+    driverName: 'Phan Thế Quân (SĐT: 0912-345-678)', transitDelayMinutes: 45,
+    estimatedArrivalTime: '20:45'
+  },
+  TC03: {
+    tempCurrent: 14.2, tempSafeMin: 13, tempSafeMax: 15,
+    humidityCurrent: 86, humidityMin: 85, humidityMax: 90,
+    locationName: 'HTX Hoa Đà Lạt - Lô 04, Trại Mát',
+    gpsLat: 11.9015, gpsLng: 108.4432,
+    vehicleSpeed: 0, vehicleId: 'DL-79B',
+    driverName: 'Phan Thế Quân', transitDelayMinutes: 0,
+    estimatedArrivalTime: '20:30'
+  }
+};
+
+// ============================================================
+// ROSA CLOCK by Scenario
+// ============================================================
+const baseHistory = (temps: number[]) =>
+  ['06:30','08:00','09:30','11:00','12:30','14:00','15:30','16:45'].map(
+    (time, i) => ({ time, temp: temps[i], humidity: Math.max(60, 88 - i * 3) })
+  );
+
+export const ROSA_CLOCK_BY_SCENARIO: Record<SimScenario, RosaClockState> = {
+  TC01: {
+    remainingLifePct: 98, initialLifeHours: 168, remainingLifeHours: 164,
+    q10Factor: 2.2, currentTempEffect: 1.0, financialLossVND: 0,
+    agingRateMultiplier: 1.0,
+    tempHistory: baseHistory([14.0, 13.8, 14.1, 14.2, 13.9, 14.0, 14.1, 14.1])
+  },
+  TC02: {
+    remainingLifePct: 78, initialLifeHours: 168, remainingLifeHours: 131,
+    q10Factor: 2.2, currentTempEffect: 2.8, financialLossVND: 44_000_000,
+    agingRateMultiplier: 2.8,
+    tempHistory: baseHistory([14.0, 14.1, 14.2, 14.8, 16.5, 19.8, 22.5, 22.5])
+  },
+  TC03: {
+    remainingLifePct: 98, initialLifeHours: 168, remainingLifeHours: 164,
+    q10Factor: 2.2, currentTempEffect: 1.0, financialLossVND: 0,
+    agingRateMultiplier: 1.0,
+    tempHistory: baseHistory([14.0, 13.8, 14.0, 14.1, 13.9, 14.0, 14.1, 14.2])
+  }
+};
+
+// ============================================================
+// 3 PHƯƠNG ÁN KINH TẾ CHUẨN THEO HÌNH 2.2 TRONG THUYẾT MINH
+// ============================================================
+export const BASE_OPTIONS: DecisionOption[] = [
+  {
+    id: 'PA1',
+    title: 'PA 1: Giữ nguyên lịch cũ',
+    titleShort: 'Giữ nguyên lịch cũ',
+    isAiRecommended: false,
+    actionSummary: 'Tiếp tục đi Tân Sơn Nhất. Dự kiến đến lúc 20:45 (trễ Cut-off 45p), hoa lưu kho chờ chuyến sáng mai.',
+    logisticsDetail: 'Xe tiếp tục chạy khi đèo thông → Đến TSN lúc 20:45 → Trễ giờ cắt máng 20:00 → Hoa phải lưu bãi kho thường qua đêm chờ chuyến bay sáng hôm sau.',
+    biologicalLossPct: 65,
+    additionalCostVND: 0,
+    preservedValueVND: 70_000_000,
+    preservedValuePct: 42, // Chỉ bảo toàn 42% so với giá gốc (hoặc thu hồi 70 triệu VND sau khi trừ hao hụt)
+    pros: ['Không mất phí đổi vé máy bay', 'Không cần gọi đổi điều xe khẩn cấp'],
+    cons: ['Hao hụt sinh học lên đến 65%', 'Nguy cơ hoa bung nở trước hạn khi đến Nhật Bản', 'Chỉ thu hồi khoảng 70.000.000 Đ (Mất 130.000.000 Đ)'],
+    color: '#EF4444',
+    badgeText: 'Hao hụt sinh học: -65%'
+  },
+  {
+    id: 'PA2',
+    title: 'PA 2: Đổi chuyến bay đêm + Bù lạnh',
+    titleShort: 'Đổi chuyến bay đêm + Bù lạnh (AI Khuyên)',
+    isAiRecommended: true,
+    actionSummary: 'Đổi sang chuyến JL758 (Cut-off 23:30) + thuê kho làm lạnh nhanh cấp tốc tại Tân Sơn Nhất.',
+    logisticsDetail: 'Tự động kích hoạt booking chuyến bay đêm JL758 (Cut-off 23:30) → Xe đến TSN lúc 20:45 → Chuyển ngay vào phòng làm lạnh nhanh tại cảng TSN để hạ nhiệt độ về 13-14°C → Bốc hàng lên chuyến đêm.',
+    biologicalLossPct: 15,
+    additionalCostVND: 14_000_000,
+    preservedValueVND: 170_000_000,
+    preservedValuePct: 82, // Bảo toàn 82-85% giá trị hợp đồng
+    pros: ['Bảo toàn 170.000.000 Đ (82-85% giá trị lô hàng)', 'Hoa được hạ nhiệt ngay, triệt tiêu sốc nhiệt', 'Giao hàng đúng hẹn cho khách Nhật Bản'],
+    cons: ['Phí đổi vé bay đêm & thuê kho lạnh cấp tốc: 14.000.000 Đ'],
+    color: '#16A34A',
+    badgeText: '⭐ AI ĐỀ XUẤT TỐI ƯU'
+  },
+  {
+    id: 'PA3',
+    title: 'PA 3: Chuyển hướng xả hàng',
+    titleShort: 'Chuyển hướng xả hàng nội địa',
+    isAiRecommended: false,
+    actionSummary: 'Hủy bay, rẽ nhánh đưa hoa về bán sỉ tại chợ đầu mối Thủ Đức (TP.HCM) với giá 65% thị trường.',
+    logisticsDetail: 'Hủy booking chuyến bay xuất khẩu → Chỉ đạo tài xế rẽ nhánh tại ngã ba Dầu Giây về Chợ đầu mối Nông sản Thủ Đức → Bán xả hàng sỉ trong đêm.',
+    biologicalLossPct: 35,
+    additionalCostVND: 0,
+    preservedValueVND: 130_000_000,
+    preservedValuePct: 65, // Thu hồi 65%
+    pros: ['Thu hồi tiền mặt ngay 130.000.000 Đ', 'Không mất phí lưu kho sân bay hay đổi vé'],
+    cons: ['Mất uy tín hợp đồng xuất khẩu Nhật Bản', 'Chiết khấu xả hàng -35% so với giá trị ban đầu'],
+    color: '#D97706',
+    badgeText: 'Chiết khấu xả hàng: -35%'
+  }
+];
+
+export const INCIDENT_BY_SCENARIO: Record<SimScenario, IncidentState> = {
+  TC01: {
+    isActive: false, triggeredAt: '', tempSpike: 0, delayMinutes: 0,
+    incidentLocation: '', aiAnalysisTimeSeconds: 0,
+    options: BASE_OPTIONS, selectedOption: null, approvedAt: null, approvedBy: null
+  },
+  TC02: {
+    isActive: false, triggeredAt: '', tempSpike: 22.5, delayMinutes: 45,
+    incidentLocation: 'Km 112, Đèo Bảo Lộc', aiAnalysisTimeSeconds: 3.8,
+    options: BASE_OPTIONS, selectedOption: null, approvedAt: null, approvedBy: null
+  },
+  TC03: {
+    isActive: false, triggeredAt: '', tempSpike: 0, delayMinutes: 0,
+    incidentLocation: '', aiAnalysisTimeSeconds: 0,
+    options: BASE_OPTIONS, selectedOption: null, approvedAt: null, approvedBy: null
+  }
+};
+
+// ============================================================
+// BSI Levels & Visual Info
+// ============================================================
+export const BSI_LEVELS = {
+  1: { label: 'BSI Cấp 1', desc: 'Nụ búp chặt chưa nở', angle: '< 15°', color: '#64748B', bg: '#F1F5F9', exportOk: true, purpose: 'Nụ búp đạt chuẩn xuất khẩu (Tươi lâu > 4 tuần)' },
+  2: { label: 'BSI Cấp 2', desc: 'Nụ chớm xòe lưỡi (Hé nụ)', angle: '15° – 25°', color: '#059669', bg: '#ECFDF5', exportOk: true, purpose: 'Chuẩn vàng Xuất khẩu hàng không (Tokyo Narita)' },
+  3: { label: 'BSI Cấp 3', desc: 'Hé nụ nở 1-2 hoa gốc', angle: '26° – 45°', color: '#2563EB', bg: '#EFF6FF', exportOk: true, purpose: 'Đạt chuẩn xuất khẩu thương phẩm đường bay' },
+  4: { label: 'BSI Cấp 4', desc: 'Hoa nở rộ > 50%', angle: '46° – 70°', color: '#D97706', bg: '#FFFBEB', exportOk: false, purpose: 'Tiêu thụ sỉ chợ hoa nội địa' },
+  5: { label: 'BSI Cấp 5', desc: 'Hoa nở toàn phần', angle: '> 70°', color: '#EF4444', bg: '#FEF2F2', exportOk: false, purpose: 'Bán lẻ tại chỗ (dễ dập nát khi bay)' }
+} as const;
+
+export const BSI_SAMPLE_IMAGES = [
+  { label: 'Nụ chớm xòe lưỡi (BSI 2)', level: 2 as const, confidence: 92.4, angle: 18.5, ok: true },
+  { label: 'Nụ chặt còn khép (BSI 1)', level: 1 as const, confidence: 89.1, angle: 4.2, ok: false },
+  { label: 'Đã nở 1-2 hoa gốc (BSI 3)', level: 3 as const, confidence: 86.8, angle: 34.0, ok: false },
+];
+
+export const TC03_IMAGE_QUALITY = { isBlurry: true, blurScore: 0.42, threshold: 0.70 };
+
+export function formatVND(amount: number): string {
+  return new Intl.NumberFormat('vi-VN').format(amount) + ' Đ';
+}
+
+export function formatNumber(n: number): string {
+  return n.toLocaleString('vi-VN');
+}
