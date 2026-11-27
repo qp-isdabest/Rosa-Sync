@@ -6,7 +6,20 @@ import { ensureExcelDb } from '@/lib/excelDb';
 export async function GET() {
   try {
     ensureExcelDb();
-    const filePath = path.join(process.cwd(), 'data', 'rosasync_database.xlsx');
+    let filePath = path.join(process.cwd(), 'data', 'rosasync_database.xlsx');
+    const liveFilePath = path.join(process.cwd(), 'data', 'rosasync_database_live.xlsx');
+
+    if (fs.existsSync(liveFilePath)) {
+      try {
+        const liveStat = fs.statSync(liveFilePath);
+        const mainStat = fs.statSync(filePath);
+        if (liveStat.mtimeMs >= mainStat.mtimeMs) {
+          filePath = liveFilePath;
+        }
+      } catch (e) {
+        filePath = liveFilePath;
+      }
+    }
 
     if (!fs.existsSync(filePath)) {
       return NextResponse.json({ error: 'Database file not found' }, { status: 404 });

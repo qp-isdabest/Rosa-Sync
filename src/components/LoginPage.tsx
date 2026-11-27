@@ -37,12 +37,12 @@ export default function LoginPage() {
       <div className="w-full max-w-sm bg-[#0b1120] border border-slate-800/90 rounded-3xl p-7 md:p-8 shadow-2xl relative z-10 backdrop-blur-xl">
         {/* Brand Logo & Name */}
         <div className="flex flex-col items-center justify-center mb-7">
-          <div className="w-16 h-16 rounded-2xl bg-white p-2 shadow-xl flex items-center justify-center mb-3">
+          <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-cyan-500/30 p-1 shadow-xl shadow-cyan-500/20 flex items-center justify-center mb-3 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
               alt="RosaSync Logo"
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover rounded-xl"
             />
           </div>
           <h1 className="text-2xl font-black text-white tracking-tight">RosaSync</h1>

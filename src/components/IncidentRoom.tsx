@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
-import { formatVND } from '@/lib/mockData';
+import { formatVND, BASE_OPTIONS } from '@/lib/mockData';
 import type { IncidentOption } from '@/types';
 import DispatchOrderModal from './DispatchOrderModal';
 import {
@@ -48,7 +48,7 @@ export default function IncidentRoom() {
   if (!currentUser) return null;
 
   const isApproved = !!incident.selectedOption;
-  const canApprove = currentUser.role === 'ADMIN';
+  const canApprove = currentUser.role === 'ADMIN' || currentUser.role === 'COORDINATOR';
 
   const handleApprove = (optId: IncidentOption) => {
     approveIncident(optId);
@@ -138,31 +138,36 @@ export default function IncidentRoom() {
           </div>
         </div>
 
-        {/* Emergency Simulation Card (Diễn tập sự cố) */}
-        <div className="bg-gradient-to-br from-[#0d1527] to-[#111c35] rounded-3xl p-6 md:p-8 border border-slate-800 shadow-2xl relative overflow-hidden">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 bg-yellow-500/10 text-yellow-300 px-3 py-1 rounded-full text-xs font-bold border border-yellow-500/20 mb-3">
-              <Zap className="w-3.5 h-3.5 text-yellow-400" />
-              <span>CHỨC NĂNG DIỄN TẬP TÌNH HUỐNG KHẨN CẤP</span>
+        {/* Real-time Telemetry & Incident Listener Info Card */}
+        <div className="bg-[#0b1120] rounded-3xl p-6 md:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 bg-emerald-500/10 text-emerald-300 px-3 py-1 rounded-full text-xs font-bold border border-emerald-500/20">
+                <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                <span>HỆ THỐNG GIÁM SÁT SỰ CỐ TỰ ĐỘNG (24/7)</span>
+              </div>
+              <h2 className="text-lg md:text-xl font-black text-white">
+                Đang Lắng Nghe Dữ Liệu Vi Khí Hậu & Báo Cáo Thực Địa Từ Xe 3PL
+              </h2>
+              <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+                Hệ thống AI Decision Engine liên tục theo dõi dữ liệu thùng xe lạnh <strong>49C-188.42</strong> và cổng trực tuyến của tài xế 3PL. Ngay khi phát hiện biến động nhiệt độ vượt ngưỡng 15°C hoặc có báo cáo sự cố thực địa, hệ thống sẽ tự động kích hoạt phòng xử lý khẩn cấp và đề xuất 3 phương án kinh tế tối ưu.
+              </p>
             </div>
-            <h2 className="text-lg md:text-xl font-black text-white">
-              Mô Phỏng Sự Cố Kép: Đứt Gãy Chuỗi Lạnh (22.5°C) & Kẹt Đèo Bảo Lộc
-            </h2>
-            <p className="text-xs md:text-sm text-slate-300 mt-2 leading-relaxed">
-              Kích hoạt kịch bản thử nghiệm: Xe lạnh <strong>DL-79B</strong> gặp sự cố tăng nhiệt lên <strong>22.5°C</strong> do hỏng lốc điều hòa, đồng thời kẹt xe sạt lở tại đèo Bảo Lộc (Km 112) gây trễ <strong>45 phút</strong>, đối mặt nguy cơ trễ giờ cắt máng chuyến bay JL752 lúc 20:00.
-            </p>
-            <p className="text-xs text-slate-400 mt-2">
-              👉 Khi kích hoạt, <strong>AI Decision Engine</strong> sẽ tự động tính toán tổn thất tài chính và lượng hóa 3 phương án kinh tế trong vòng dưới 4 giây để Admin phê duyệt.
-            </p>
 
-            <div className="mt-6">
-              <button
-                onClick={triggerIncident}
-                className="py-3.5 px-6 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white rounded-2xl font-black text-xs md:text-sm shadow-xl shadow-red-600/30 transition-all flex items-center gap-2.5 hover:scale-[1.02] active:scale-95"
-              >
-                <AlertTriangle className="w-5 h-5 text-yellow-300 animate-bounce" />
-                <span>🚨 Kích Hoạt Diễn Tập Sự Cố Kép Ngay</span>
-              </button>
+            <div className="bg-[#070b14] p-4 rounded-2xl border border-slate-800 flex flex-col gap-2 min-w-[240px]">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TRẠNG THÁI HỆ THỐNG THỰC TẾ</span>
+              <div className="flex items-center gap-2 text-xs text-emerald-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span>Đồng hồ đo thùng xe: Kết nối trực tuyến</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-cyan-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                <span>Cổng Tài Xế: Sẵn sàng nhận tin</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-purple-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-purple-400" />
+                <span>AI Gemini: Trực chiến phân tích</span>
+              </div>
             </div>
           </div>
         </div>
@@ -196,7 +201,7 @@ export default function IncidentRoom() {
                   {isApproved ? `✔ ĐÃ PHÊ DUYỆT ĐIỀU PHỐI (${incident.selectedOption})` : 'PHÒNG TÌNH HUỐNG KHẨN CẤP'}
                 </span>
                 <span className={`text-xs ${isApproved ? 'text-emerald-100' : 'text-red-100'}`}>
-                  {isApproved ? `Ký duyệt lúc ${incident.approvedAt}` : `Kích hoạt lúc ${incident.triggeredAt || '14:30'}`}
+                  {isApproved ? `Ký duyệt lúc ${incident.approvedAt}` : `Kích hoạt lúc ${incident.triggeredAt || 'Thời gian thực'}`}
                 </span>
               </div>
               <h1 className="text-xl md:text-2xl font-black mt-1">
@@ -248,11 +253,11 @@ export default function IncidentRoom() {
                   {isApproved ? '✔ ĐÃ ĐIỀU PHỐI XỬ LÝ XONG' : 'BÁO CÁO KHẨN CẤP TỪ TÀI XẾ 3PL'}
                 </span>
                 <span className="text-xs text-slate-400 font-mono">
-                  {incident.driverReport?.reportedAt || incident.triggeredAt || '14:30'}
+                  {incident.driverReport?.reportedAt || incident.triggeredAt || 'Thời gian thực'}
                 </span>
               </div>
               <h3 className="text-base font-black text-white mt-1">
-                Tài xế Phan Thế Quân · Xe lạnh DL-79B (QL20 Tuyến Đà Lạt – Tân Sơn Nhất)
+                Tài xế Phan Thế Quân · Xe lạnh 49C-188.42 (QL20 Tuyến Đà Lạt – Tân Sơn Nhất)
               </h3>
               <p className={`text-xs mt-0.5 ${isApproved ? 'text-emerald-300' : 'text-red-300'}`}>
                 📍 Vị trí: <strong>{incident.driverReport?.location || incident.incidentLocation || 'Km 112, Đèo Bảo Lộc'}</strong> · Sự cố: <strong>{incident.driverReport?.reason || 'Trục trặc máy lạnh'}</strong> (Nhiệt độ: <strong>{incident.driverReport?.tempCurrent ?? incident.tempSpike ?? 22.5}°C</strong>, Chậm trễ: <strong>+{incident.driverReport?.delayMinutes ?? incident.delayMinutes ?? 45}p</strong>)
@@ -335,24 +340,69 @@ export default function IncidentRoom() {
         )}
       </div>
 
-      {/* 3 Decision Cards Side-by-side */}
-      <div>
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-yellow-400" />
-            <h2 className="text-lg font-black text-white">
-              Ma Trận 3 Phương Án Ứng Cứu (AI Decision Matrix)
-            </h2>
-          </div>
-          <span className="text-xs text-slate-400">
-            {canApprove ? '👑 Bạn có quyền ADMIN để Phê duyệt 1-chạm' : '👁️ Bạn đang ở chế độ xem / trình duyệt'}
-          </span>
-        </div>
+      {/* KHI ĐÃ DUYỆT PHƯƠNG ÁN: ẨN MA TRẬN 3 LỰA CHỌN, HIỂN THỊ LỆNH ĐIỀU CHUYỂN CHÍNH THỨC */}
+      {isApproved ? (
+        <div className="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-emerald-950/80 rounded-3xl p-6 md:p-8 border-2 border-emerald-500 shadow-2xl relative overflow-hidden animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 bg-emerald-500/20 text-emerald-300 px-3.5 py-1 rounded-full text-xs font-black border border-emerald-500/30">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>LỆNH ĐIỀU PHỐI ĐÃ PHÊ DUYỆT & ĐANG THI HÀNH</span>
+              </div>
+              <h2 className="text-xl md:text-2xl font-black text-white">
+                {incident.options.find(o => o.id === incident.selectedOption)?.title || 'PA 2: Đổi chuyến bay đêm + Bù lạnh'}
+              </h2>
+              <p className="text-sm text-emerald-100 leading-relaxed font-medium">
+                {incident.options.find(o => o.id === incident.selectedOption)?.actionSummary}
+              </p>
+              {incident.options.find(o => o.id === incident.selectedOption)?.logisticsDetail && (
+                <div className="bg-slate-950/80 rounded-2xl p-4 border border-emerald-900/60 text-xs text-slate-300">
+                  <span className="text-emerald-400 font-bold block mb-1">📍 Chỉ thị điều phối gửi tới xe 49C-188.42:</span>
+                  {incident.options.find(o => o.id === incident.selectedOption)?.logisticsDetail}
+                </div>
+              )}
+              <div className="flex items-center gap-4 text-xs text-slate-300 pt-1 flex-wrap">
+                <span>Ký duyệt bởi: <strong className="text-white">{incident.approvedBy || currentUser.name}</strong></span>
+                <span>Thời gian: <strong className="text-emerald-400">{incident.approvedAt || '14:35'}</strong></span>
+                <span>Bảo toàn: <strong className="text-emerald-400">{formatVND(incident.options.find(o => o.id === incident.selectedOption)?.preservedValueVND || 170000000)}</strong></span>
+              </div>
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {incident.options.map(opt => {
-            const isApproved = incident.selectedOption === opt.id;
-            return (
+            <div className="flex flex-col gap-3 min-w-[240px]">
+              <button
+                onClick={() => setIsDispatchModalOpen(true)}
+                className="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white rounded-2xl font-black text-xs md:text-sm shadow-xl shadow-emerald-600/30 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 transition-all"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Xem Lệnh Điều Chuyển Điện Tử</span>
+              </button>
+              <button
+                onClick={resetIncident}
+                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-slate-700 transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Hoàn Tất & Đặt Lại Bình Thường</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* 3 Decision Cards Side-by-side (CHỈ HIỂN THỊ KHI CHƯA DUYỆT) */
+        <div>
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-yellow-400" />
+              <h2 className="text-lg font-black text-white">
+                Ma Trận 3 Phương Án Ứng Cứu (AI Decision Matrix)
+              </h2>
+            </div>
+            <span className="text-xs text-slate-400">
+              {canApprove ? '👑 Bạn có quyền Phê duyệt 1-chạm (Admin / Điều phối viên)' : '👁️ Bạn đang ở chế độ xem / trình duyệt'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {(incident?.options || BASE_OPTIONS).map(opt => (
               <div
                 key={opt.id}
                 className={`rounded-3xl p-5 border-2 flex flex-col justify-between transition-all relative ${
@@ -416,11 +466,7 @@ export default function IncidentRoom() {
 
                 {/* Approve Button */}
                 <div>
-                  {isApproved ? (
-                    <div className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 p-3 rounded-2xl text-center text-xs font-bold flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" /> ĐÃ ĐƯỢC PHÊ DUYỆT
-                    </div>
-                  ) : canApprove ? (
+                  {canApprove ? (
                     <button
                       onClick={() => handleApprove(opt.id as IncidentOption)}
                       className="w-full py-3 px-4 rounded-xl text-white font-bold text-xs md:text-sm transition-all shadow-md flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-95"
@@ -434,15 +480,15 @@ export default function IncidentRoom() {
                       disabled
                       className="w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-500 font-semibold text-xs text-center cursor-not-allowed border border-slate-700/60"
                     >
-                      Yêu cầu tài khoản Admin duyệt
+                      Yêu cầu tài khoản Admin / Điều phối viên duyệt
                     </button>
                   )}
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Modals */}
       <DispatchOrderModal

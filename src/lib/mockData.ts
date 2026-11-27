@@ -1,6 +1,6 @@
 import type { 
   CurrentUser, FlowerLot, BackwardSchedule, IoTTelemetry, 
-  RosaClockState, IncidentState, DecisionOption, SimScenario, RolePermissions, UserRole
+  RosaClockState, IncidentState, DecisionOption, SimScenario, RolePermissions, UserRole, FleetVehicle
 } from '@/types';
 
 // ============================================================
@@ -28,7 +28,7 @@ export const MOCK_USERS: Record<UserRole, CurrentUser> = {
     avatar: 'TL', color: '#D97706'
   },
   GUEST: {
-    id: 'u005', name: 'Phan Thế Quân (Tài xế DL-79B)', role: 'GUEST',
+    id: 'u005', name: 'Phan Thế Quân (Tài xế 49C-188.42)', role: 'GUEST',
     title: 'Tài xế xe lạnh 3PL / Đối tác', unit: 'Đội xe Vận tải lạnh Tuyến Đà Lạt - TSN',
     avatar: 'TQ', color: '#059669'
   }
@@ -45,7 +45,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canManageUsers: true
   },
   COORDINATOR: {
-    canSeeContractValue: true, canApproveIncident: false, canSubmitBSI: false,
+    canSeeContractValue: true, canApproveIncident: true, canSubmitBSI: false,
     canGenerateQR: true, canViewControlTower: true, canViewFarmApp: true,
     canManageSchedule: true, canCallDriver: true, canViewReports: true,
     canManageUsers: false
@@ -71,6 +71,69 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
 };
 
 // ============================================================
+// FLEET MANAGEMENT - Đội xe chuyên dụng chuỗi lạnh RosaSync
+// ============================================================
+export const FLEET_VEHICLES: FleetVehicle[] = [
+  {
+    id: 'v01',
+    plateNumber: '49C-188.42',
+    driverName: 'Phan Thế Quân',
+    driverPhone: '0912-345-678',
+    tripId: 'TRIP-DL-TSN-01',
+    flightNumber: 'JL752 (Tokyo Narita · 23:00)',
+    cargoVolume: '2.500 cành Lan Hồ Điệp Trắng Đột Biến A1',
+    cargoValueVND: 450_000_000,
+    currentCheckpointId: 'cp1',
+    currentLocationName: 'HTX Hoa Trại Mát, Đà Lạt',
+    status: 'safe',
+    tempCurrent: 14.1,
+    humidityCurrent: 87,
+    speedKmH: 60,
+    delayMinutes: 0,
+    eta: '19:15',
+    notes: 'Xe chuyên dụng Thermo King 5 tấn · Chuyến vận chuyển trọng điểm'
+  },
+  {
+    id: 'v02',
+    plateNumber: '49C-205.19',
+    driverName: 'Trần Đình Trọng',
+    driverPhone: '0903-889-112',
+    tripId: 'TRIP-DL-TSN-02',
+    flightNumber: 'NH892 (Tokyo Haneda · 23:30)',
+    cargoVolume: '2.000 cành Lan Hồ Điệp Vàng Hoàng Hậu',
+    cargoValueVND: 360_000_000,
+    currentCheckpointId: 'cp8',
+    currentLocationName: 'Trạm Cao tốc Dầu Giây (Km 215)',
+    status: 'safe',
+    tempCurrent: 14.0,
+    humidityCurrent: 86,
+    speedKmH: 72,
+    delayMinutes: 0,
+    eta: '18:40',
+    notes: 'Vận hành ổn định, đã qua trạm Dầu Giây, chuẩn tiến độ bay'
+  },
+  {
+    id: 'v03',
+    plateNumber: '49C-312.88',
+    driverName: 'Lê Hoàng Nam',
+    driverPhone: '0977-654-321',
+    tripId: 'TRIP-DL-TSN-03',
+    flightNumber: 'VN320 (Osaka Kansai · 00:30)',
+    cargoVolume: '1.800 cành Lan Hồ Điệp Tím Đài Loan',
+    cargoValueVND: 324_000_000,
+    currentCheckpointId: 'cp1',
+    currentLocationName: 'Kho sơ chế Lô 04, Trại Mát',
+    status: 'loading',
+    tempCurrent: 13.8,
+    humidityCurrent: 89,
+    speedKmH: 0,
+    delayMinutes: 0,
+    eta: '21:00',
+    notes: 'Đang xếp thùng và niêm phong nhiệt tại vườn ươm'
+  }
+];
+
+// ============================================================
 // LOT DATA - Lô hàng Lan Hồ Điệp mẫu chuẩn
 // ============================================================
 export const MOCK_LOT: FlowerLot = {
@@ -83,7 +146,7 @@ export const MOCK_LOT: FlowerLot = {
   farmOwner: 'Hộ nông dân liên kết HTX Đà Lạt',
   harvestTime: '06:30', precoolingTargetTempMin: 12,
   precoolingTargetTempMax: 15, precoolingDurationHours: 2.0,
-  vehicleId: 'DL-79B', status: 'IN_TRANSIT',
+  vehicleId: '49C-188.42', status: 'IN_TRANSIT',
   qrLotId: 'LOT-DL-2026-089'
 };
 
@@ -108,7 +171,7 @@ export const IOT_BY_SCENARIO: Record<SimScenario, IoTTelemetry> = {
     humidityCurrent: 87, humidityMin: 85, humidityMax: 90,
     locationName: 'Km 68, QL 20 — Madaguôi, Lâm Đồng',
     gpsLat: 11.5564, gpsLng: 107.8126,
-    vehicleSpeed: 68, vehicleId: 'DL-79B',
+    vehicleSpeed: 68, vehicleId: '49C-188.42',
     driverName: 'Phan Thế Quân (SĐT: 0912-345-678)', transitDelayMinutes: 0,
     estimatedArrivalTime: '19:15'
   },
@@ -117,7 +180,7 @@ export const IOT_BY_SCENARIO: Record<SimScenario, IoTTelemetry> = {
     humidityCurrent: 64, humidityMin: 85, humidityMax: 90,
     locationName: 'Km 112, Đèo Bảo Lộc — Điểm sạt lở / kẹt xe',
     gpsLat: 11.9411, gpsLng: 107.7920,
-    vehicleSpeed: 0, vehicleId: 'DL-79B',
+    vehicleSpeed: 0, vehicleId: '49C-188.42',
     driverName: 'Phan Thế Quân (SĐT: 0912-345-678)', transitDelayMinutes: 45,
     estimatedArrivalTime: '20:45'
   },
@@ -126,38 +189,33 @@ export const IOT_BY_SCENARIO: Record<SimScenario, IoTTelemetry> = {
     humidityCurrent: 86, humidityMin: 85, humidityMax: 90,
     locationName: 'HTX Hoa Đà Lạt - Lô 04, Trại Mát',
     gpsLat: 11.9015, gpsLng: 108.4432,
-    vehicleSpeed: 0, vehicleId: 'DL-79B',
+    vehicleSpeed: 0, vehicleId: '49C-188.42',
     driverName: 'Phan Thế Quân', transitDelayMinutes: 0,
     estimatedArrivalTime: '20:30'
   }
 };
 
 // ============================================================
-// ROSA CLOCK by Scenario
+// ROSA CLOCK by Scenario (Dữ liệu thời gian thực được tính toán động từ realtime.ts)
 // ============================================================
-const baseHistory = (temps: number[]) =>
-  ['06:30','08:00','09:30','11:00','12:30','14:00','15:30','16:45'].map(
-    (time, i) => ({ time, temp: temps[i], humidity: Math.max(60, 88 - i * 3) })
-  );
-
 export const ROSA_CLOCK_BY_SCENARIO: Record<SimScenario, RosaClockState> = {
   TC01: {
     remainingLifePct: 98, initialLifeHours: 168, remainingLifeHours: 164,
     q10Factor: 2.2, currentTempEffect: 1.0, financialLossVND: 0,
     agingRateMultiplier: 1.0,
-    tempHistory: baseHistory([14.0, 13.8, 14.1, 14.2, 13.9, 14.0, 14.1, 14.1])
+    tempHistory: []
   },
   TC02: {
     remainingLifePct: 78, initialLifeHours: 168, remainingLifeHours: 131,
     q10Factor: 2.2, currentTempEffect: 2.8, financialLossVND: 44_000_000,
     agingRateMultiplier: 2.8,
-    tempHistory: baseHistory([14.0, 14.1, 14.2, 14.8, 16.5, 19.8, 22.5, 22.5])
+    tempHistory: []
   },
   TC03: {
     remainingLifePct: 98, initialLifeHours: 168, remainingLifeHours: 164,
     q10Factor: 2.2, currentTempEffect: 1.0, financialLossVND: 0,
     agingRateMultiplier: 1.0,
-    tempHistory: baseHistory([14.0, 13.8, 14.0, 14.1, 13.9, 14.0, 14.1, 14.2])
+    tempHistory: []
   }
 };
 

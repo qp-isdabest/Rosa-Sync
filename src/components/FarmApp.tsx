@@ -4,7 +4,7 @@ import { useApp } from '@/context/AppContext';
 import type { FlowerAnalysisResult } from '@/types';
 import {
   Camera, Upload, CheckCircle2, XCircle, AlertTriangle, QrCode,
-  Printer, Smartphone, Maximize2, RefreshCw, FileCheck, ShieldAlert,
+  Printer, RefreshCw, FileCheck, ShieldAlert,
   Leaf, Trash2, ArrowUpRight
 } from 'lucide-react';
 
@@ -71,7 +71,7 @@ function QRPrintModal({
             <p><strong>Kiểm dịch:</strong> {analysis?.disease.nameVi || 'Sạch bệnh 100%'}</p>
             <p><strong>Tiêu chuẩn:</strong> QCVN 01-19:2010/BNNPTNT & TCCS 08:2020</p>
             <p><strong>Làm lạnh sơ bộ:</strong> 13°C – 15°C trong 2.0 giờ</p>
-            <p><strong>Phương tiện:</strong> Xe lạnh 3PL DL-79B → Sân bay TSN</p>
+            <p><strong>Phương tiện:</strong> Xe lạnh 3PL 49C-188.42 → Sân bay TSN</p>
           </div>
         </div>
 
@@ -96,7 +96,6 @@ function QRPrintModal({
 
 export default function FarmApp() {
   const { lot } = useApp();
-  const [deviceMode, setDeviceMode] = useState<'MOBILE_FRAME' | 'FULL_WIDTH'>('MOBILE_FRAME');
   
   // State ảnh tải lên & phân tích
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
@@ -194,9 +193,9 @@ export default function FarmApp() {
       {/* App Header */}
       <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-white p-1 shadow-md flex items-center justify-center overflow-hidden">
+          <div className="w-8 h-8 rounded-xl bg-slate-900 border border-cyan-500/30 p-0.5 shadow-md flex items-center justify-center overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="RosaSync" className="w-full h-full object-contain" />
+            <img src="/logo.png" alt="RosaSync" className="w-full h-full object-cover rounded-lg" />
           </div>
           <div>
             <span className="font-black text-white text-base tracking-wide block leading-none">RosaFarm</span>
@@ -486,39 +485,14 @@ export default function FarmApp() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-      {/* Top Banner & Control Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0b1120] rounded-2xl p-4 border border-slate-800 shadow-xl">
-        <div>
-          <h2 className="text-base font-black text-white flex items-center gap-2">
-            <span>RosaFarm — AI Vision & Chẩn Đoán Bệnh Hoa Lan Hồ Điệp</span>
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Tiêu chuẩn kiểm dịch thực vật <strong>Bộ Nông nghiệp & PTNT Việt Nam (QCVN 01-19:2010)</strong>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={() => setDeviceMode('MOBILE_FRAME')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              deviceMode === 'MOBILE_FRAME'
-                ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Smartphone className="w-4 h-4" /> Khung Di Động
-          </button>
-          <button
-            onClick={() => setDeviceMode('FULL_WIDTH')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              deviceMode === 'FULL_WIDTH'
-                ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Maximize2 className="w-4 h-4" /> Mở Rộng
-          </button>
-        </div>
+      {/* Top Banner */}
+      <div className="bg-[#0b1120] rounded-2xl p-4 border border-slate-800 shadow-xl">
+        <h2 className="text-base font-black text-white flex items-center gap-2">
+          <span>RosaFarm — AI Vision & Chẩn Đoán Bệnh Hoa Lan Hồ Điệp</span>
+        </h2>
+        <p className="text-xs text-slate-400 mt-0.5">
+          Tiêu chuẩn kiểm dịch thực vật <strong>Bộ Nông nghiệp & PTNT Việt Nam (QCVN 01-19:2010)</strong>
+        </p>
       </div>
 
       {/* Main Farm Interface Rendering */}

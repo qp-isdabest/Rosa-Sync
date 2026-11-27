@@ -124,7 +124,7 @@ export default function DispatchOrderModal({
             </div>
             <div className="text-right">
               <p className="text-slate-500">Đơn vị tiếp nhận vận hành:</p>
-              <p className="font-bold text-slate-800 text-sm mt-1">Đội xe lạnh 3PL · Xe DL-79B</p>
+              <p className="font-bold text-slate-800 text-sm mt-1">Đội xe lạnh 3PL · Xe 49C-188.42</p>
               <p className="text-[10px] text-slate-500">Đã gửi SMS & Notification cho Tài xế</p>
             </div>
           </div>

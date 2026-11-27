@@ -189,3 +189,38 @@ export interface FlowerAnalysisResult {
   aiEngine: string;
   madrStandardRef: string;
 }
+
+export type VehicleStatusType = 'safe' | 'incident' | 'loading' | 'arrived';
+
+export interface FleetVehicle {
+  id: string; // 'v01', 'v02', 'v03'
+  plateNumber: string; // '49C-188.42', '49C-205.19', '49C-312.88'
+  driverName: string; // 'Phan Thế Quân', 'Trần Đình Trọng', 'Lê Hoàng Nam'
+  driverPhone: string; // '0912-345-678', '0903-889-112', '0977-654-321'
+  tripId: string; // 'TRIP-DL-TSN-01', 'TRIP-DL-TSN-02', 'TRIP-DL-TSN-03'
+  flightNumber: string; // 'JL752 (Tokyo Narita · 23:00)'
+  cargoVolume: string; // '2.500 cành Lan Hồ Điệp A1'
+  cargoValueVND: number;
+  currentCheckpointId: string; // 'cp1', 'cp5', 'cp8'
+  currentLocationName: string;
+  status: VehicleStatusType;
+  tempCurrent: number;
+  humidityCurrent: number;
+  speedKmH: number;
+  delayMinutes: number;
+  eta: string;
+  notes?: string;
+}
+
+export interface RouteCheckpoint {
+  id: string;
+  name: string;
+  sub: string;
+  kmRemaining: number;
+  type: 'start' | 'pass' | 'town' | 'risk' | 'junction' | 'end';
+  x: number;
+  y: number;
+  checkedInTime?: string;
+  isPassed: boolean;
+  isCurrent: boolean;
+}

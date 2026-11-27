@@ -1,7 +1,8 @@
 'use client';
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { UserRole, SimScenario, IncidentOption, CurrentUser, FlowerLot, BackwardSchedule, IoTTelemetry, RosaClockState, IncidentState, DriverIncidentInput } from '@/types';
-import { MOCK_USERS, MOCK_LOT, MOCK_SCHEDULE, IOT_BY_SCENARIO, ROSA_CLOCK_BY_SCENARIO, INCIDENT_BY_SCENARIO, BASE_OPTIONS } from '@/lib/mockData';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import type { UserRole, SimScenario, IncidentOption, CurrentUser, FlowerLot, BackwardSchedule, IoTTelemetry, RosaClockState, IncidentState, DriverIncidentInput, RouteCheckpoint, FleetVehicle, VehicleStatusType } from '@/types';
+import { MOCK_USERS, MOCK_LOT, MOCK_SCHEDULE, IOT_BY_SCENARIO, ROSA_CLOCK_BY_SCENARIO, INCIDENT_BY_SCENARIO, BASE_OPTIONS, FLEET_VEHICLES } from '@/lib/mockData';
+import { INITIAL_CHECKPOINTS } from '@/lib/checkpoints';
 
 const SCENARIO_STORAGE_KEY = 'rosasync_scenario';
 const INCIDENTS_STORAGE_KEY = 'rosasync_incidents';
@@ -24,7 +25,7 @@ interface AppState {
   iot: IoTTelemetry;
   rosaClock: RosaClockState;
   incident: IncidentState;
-  activePage: 'farm' | 'tower' | 'incident' | 'guest';
+  activePage: 'farm' | 'tower' | 'incident' | 'guest' | 'viewer';
   isAiAnalyzing: boolean;
   login: (username: string, pass: string) => Promise<{ success: boolean; message: string }>;
   register: (data: RegisterData) => Promise<{ success: boolean; message: string }>;
@@ -37,6 +38,14 @@ interface AppState {
   reportDriverIncident: (input?: string | DriverIncidentInput) => Promise<void>;
   generateAiIncidentOptions: (overrideInput?: DriverIncidentInput) => Promise<void>;
   confirmDriverOrder: () => void;
+  updateContainerClimate: (temp: number, humidity: number) => Promise<void>;
+  checkpoints: RouteCheckpoint[];
+  activeCheckpoint: RouteCheckpoint;
+  checkInCheckpoint: (checkpointId: string) => Promise<void>;
+  fleet: FleetVehicle[];
+  selectedVehicleId: string;
+  setSelectedVehicleId: (id: string) => void;
+  activeVehicle: FleetVehicle;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -70,6 +79,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { ...INCIDENT_BY_SCENARIO };
   });
 
+  // Thông số nhiệt độ & độ ẩm thùng xe do tài xế trực tiếp điều chỉnh
+  const [driverClimate, setDriverClimate] = useState<{ temp: number; humidity: number } | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('rosasync_driver_climate');
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return null;
+  });
+
+  // Quản lý trạm mốc check-in QL20 của xe lạnh 3PL
+  const [currentCheckpointId, setCurrentCheckpointId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('rosasync_checkpoint_id');
+        if (saved) return saved;
+      } catch (e) {}
+    }
+    return 'cp1';
+  });
+
+  // Quản lý xe đang được chọn kiểm tra trong đội xe chuyên dụng (Multi-Fleet)
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>('v01');
+
   // 1. Khôi phục phiên đăng nhập trên mount & thiết lập listener
   useEffect(() => {
     try {
@@ -79,7 +113,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCurrentUser(parsed);
         setIsAuthenticated(true);
         if (parsed.role === 'FARM_TECH') setActivePage('farm');
-        else if (parsed.role === 'GUEST') setActivePage('guest');
+        else if (parsed.role === 'GUEST') {
+          setActivePage('guest');
+          if (parsed.name?.includes('Trọng') || parsed.username?.includes('trong')) {
+            setSelectedVehicleId('v02');
+          } else if (parsed.name?.includes('Nam') || parsed.username?.includes('nam')) {
+            setSelectedVehicleId('v03');
+          } else {
+            setSelectedVehicleId('v01');
+          }
+        }
+        else if (parsed.role === 'VIEWER') setActivePage('viewer');
         else setActivePage('tower');
       }
     } catch (e) {
@@ -130,6 +174,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               return prev;
             });
           }
+          if (json.data.driverClimate) {
+            const dClimate = json.data.driverClimate as { temp: number; humidity: number };
+            setDriverClimate(prev => {
+              if (JSON.stringify(prev) !== JSON.stringify(dClimate)) {
+                try { localStorage.setItem('rosasync_driver_climate', JSON.stringify(dClimate)); } catch (e) {}
+                return dClimate;
+              }
+              return prev;
+            });
+          }
+          if (json.data.currentCheckpointId) {
+            setCurrentCheckpointId(json.data.currentCheckpointId);
+            try { localStorage.setItem('rosasync_checkpoint_id', json.data.currentCheckpointId); } catch (e) {}
+          }
         }
       } catch (e) {
         // bỏ qua lỗi mạng tạm thời
@@ -145,12 +203,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const syncToServer = async (sc: SimScenario, inc: Record<SimScenario, IncidentState>) => {
+  const syncToServer = async (
+    sc: SimScenario,
+    inc: Record<SimScenario, IncidentState>,
+    climate?: { temp: number; humidity: number } | null,
+    cpId?: string
+  ) => {
     try {
+      const payloadClimate = climate !== undefined ? climate : driverClimate;
+      const payloadCpId = cpId !== undefined ? cpId : currentCheckpointId;
       await fetch('/api/incident/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scenario: sc, incidents: inc })
+        body: JSON.stringify({
+          scenario: sc,
+          incidents: inc,
+          driverClimate: payloadClimate,
+          currentCheckpointId: payloadCpId
+        })
       });
     } catch (e) {
       console.warn('Sync to server error:', e);
@@ -198,6 +268,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setActivePage('farm');
         } else if (data.user.role === 'GUEST') {
           setActivePage('guest');
+          if (data.user.name?.includes('Trọng') || data.user.username?.includes('trong')) {
+            setSelectedVehicleId('v02');
+          } else if (data.user.name?.includes('Nam') || data.user.username?.includes('nam')) {
+            setSelectedVehicleId('v03');
+          } else {
+            setSelectedVehicleId('v01');
+          }
+        } else if (data.user.role === 'VIEWER') {
+          setActivePage('viewer');
         } else {
           // Đối với ADMIN và COORDINATOR: nếu đang có sự cố thì chuyển thẳng vào phòng xử lý sự cố!
           if (hasActiveIncident) {
@@ -233,6 +312,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         if (data.user.role === 'FARM_TECH') setActivePage('farm');
         else if (data.user.role === 'GUEST') setActivePage('guest');
+        else if (data.user.role === 'VIEWER') setActivePage('viewer');
         else setActivePage('tower');
 
         return { success: true, message: data.message };
@@ -281,11 +361,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(next));
         window.dispatchEvent(new Event('rosasync_sync'));
-        syncToServer(scenario, next);
+        syncToServer(scenario, next, driverClimate);
       } catch (e) {}
       return next;
     });
-  }, [currentUser, scenario]);
+  }, [currentUser, scenario, driverClimate]);
 
   // DIỄN TẬP KÍCH HOẠT SỰ CỐ TRỰC TIẾP TỪ ADMIN
   const triggerIncident = useCallback(() => {
@@ -307,7 +387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         driverReport: {
           reportedAt: timeStr,
           driverName: 'Phan Thế Quân (Tài xế 3PL)',
-          vehicleId: 'DL-79B',
+          vehicleId: '49C-188.42',
           location: 'Km 112, Đèo Bảo Lộc — Điểm sạt lở',
           tempCurrent: 22.5,
           delayMinutes: 45,
@@ -403,7 +483,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         driverReport: {
           reportedAt: timeStr,
           driverName: 'Phan Thế Quân (Tài xế 3PL)',
-          vehicleId: 'DL-79B',
+          vehicleId: '49C-188.42',
           location: location,
           tempCurrent: temp,
           delayMinutes: delay,
@@ -415,12 +495,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     setIncidents(nextIncidents);
+    const climate = { temp, humidity: 64 };
+    setDriverClimate(climate);
 
     try {
       localStorage.setItem(SCENARIO_STORAGE_KEY, 'TC02');
       localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(nextIncidents));
+      localStorage.setItem('rosasync_driver_climate', JSON.stringify(climate));
       window.dispatchEvent(new Event('rosasync_sync'));
-      await syncToServer('TC02', nextIncidents);
+      await syncToServer('TC02', nextIncidents, climate);
       // Kích hoạt AI Decision Engine phân tích chuyên sâu các phương án thực tế
       generateAiIncidentOptions(typeof input === 'object' ? input : { driverNote: note, tempCurrent: temp, delayMinutes: delay, location, reason });
     } catch (e) {
@@ -450,6 +533,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const resetIncident = useCallback(async () => {
     setScenarioState('TC01');
+    setDriverClimate(null);
+    setCurrentCheckpointId('cp1');
     const nextIncidents: Record<SimScenario, IncidentState> = {
       ...INCIDENT_BY_SCENARIO,
       TC01: { ...INCIDENT_BY_SCENARIO.TC01, isActive: false },
@@ -468,16 +553,167 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(SCENARIO_STORAGE_KEY, 'TC01');
       localStorage.setItem(INCIDENTS_STORAGE_KEY, JSON.stringify(nextIncidents));
+      localStorage.removeItem('rosasync_driver_climate');
+      localStorage.setItem('rosasync_checkpoint_id', 'cp1');
       window.dispatchEvent(new Event('rosasync_sync'));
-      await syncToServer('TC01', nextIncidents);
+      await syncToServer('TC01', nextIncidents, null, 'cp1');
     } catch (e) {}
   }, []);
 
   // Xác định kịch bản đang hoạt động: nếu TC02 đang có sự cố kích hoạt thì ưu tiên TC02
   const activeScenario: SimScenario = incidents.TC02?.isActive ? 'TC02' : scenario;
-  const iot = IOT_BY_SCENARIO[activeScenario];
+  const baseIot = IOT_BY_SCENARIO[activeScenario];
   const rosaClock = ROSA_CLOCK_BY_SCENARIO[activeScenario];
-  const incident = incidents[activeScenario] || incidents.TC01;
+  const rawIncident = incidents[activeScenario] || incidents.TC01;
+  const incident: IncidentState = useMemo(() => ({
+    ...rawIncident,
+    options: rawIncident?.options && rawIncident.options.length > 0 ? rawIncident.options : BASE_OPTIONS
+  }), [rawIncident]);
+
+  // Cập nhật thông số nhiệt độ & độ ẩm thùng xe từ tài xế
+  const updateContainerClimate = useCallback(async (temp: number, humidity: number) => {
+    const climate = { temp, humidity };
+    setDriverClimate(climate);
+    try {
+      localStorage.setItem('rosasync_driver_climate', JSON.stringify(climate));
+      window.dispatchEvent(new Event('rosasync_sync'));
+      await syncToServer(activeScenario, incidents, climate);
+    } catch (e) {}
+  }, [activeScenario, incidents]);
+
+  // Tính toán trạng thái các trạm mốc hành trình QL20 theo từng xe trong đội
+  const computedCheckpoints = useMemo(() => {
+    let targetId = currentCheckpointId;
+    if (selectedVehicleId === 'v02') {
+      targetId = 'cp8'; // Xe 02 đang ở Dầu Giây
+    } else if (selectedVehicleId === 'v03') {
+      targetId = 'cp1'; // Xe 03 đang ở Trại Mát
+    } else {
+      const isIncident = incidents.TC02?.isActive;
+      const isApproved = !!incidents.TC02?.selectedOption;
+      if (isIncident) {
+        targetId = isApproved ? 'cp7' : 'cp6';
+      }
+    }
+
+    const targetIndex = INITIAL_CHECKPOINTS.findIndex(cp => cp.id === targetId);
+    const activeIndex = targetIndex >= 0 ? targetIndex : 0; // Mặc định cp1: Trại Mát, Đà Lạt
+
+    return INITIAL_CHECKPOINTS.map((cp, idx) => {
+      const isCurrent = idx === activeIndex;
+      const isPassed = idx < activeIndex;
+
+      let sub = cp.sub;
+      if (selectedVehicleId === 'v01') {
+        const isIncident = incidents.TC02?.isActive;
+        const isApproved = !!incidents.TC02?.selectedOption;
+        if (cp.id === 'cp6' && isIncident && !isApproved) {
+          sub = '🚨 ĐANG DỪNG SỰ CỐ: Km 112 Tắc đèo';
+        } else if (cp.id === 'cp7' && isApproved) {
+          sub = '✔ ĐANG BÙ LẠNH CẤP TỐC (PA2)';
+        }
+      } else if (selectedVehicleId === 'v02' && cp.id === 'cp8') {
+        sub = '🟢 ĐÚNG TIẾN ĐỘ: Chuẩn bị vào cao tốc';
+      } else if (selectedVehicleId === 'v03' && cp.id === 'cp1') {
+        sub = '🔵 ĐANG BỐC XẾP: Niêm phong cách nhiệt';
+      }
+
+      return {
+        ...cp,
+        sub,
+        isCurrent,
+        isPassed
+      };
+    });
+  }, [currentCheckpointId, selectedVehicleId, incidents.TC02?.isActive, incidents.TC02?.selectedOption]);
+
+  const activeCheckpoint = useMemo(() => {
+    return computedCheckpoints.find(cp => cp.isCurrent) || computedCheckpoints[0];
+  }, [computedCheckpoints]);
+
+  // Hành động check-in trạm mốc tiếp theo từ tài xế
+  const checkInCheckpoint = useCallback(async (checkpointId: string) => {
+    setCurrentCheckpointId(checkpointId);
+    try {
+      localStorage.setItem('rosasync_checkpoint_id', checkpointId);
+      window.dispatchEvent(new Event('rosasync_sync'));
+      await syncToServer(activeScenario, incidents, driverClimate, checkpointId);
+    } catch (e) {}
+  }, [activeScenario, incidents, driverClimate]);
+
+  // Hợp nhất thông số thùng xe do tài xế điều chỉnh trực tiếp
+  const iot = useMemo(() => {
+    if (selectedVehicleId === 'v02') {
+      return {
+        ...baseIot,
+        vehicleId: '49C-205.19',
+        driverName: 'Trần Đình Trọng (SĐT: 0903-889-112)',
+        locationName: 'Trạm Cao tốc Dầu Giây (Km 215)',
+        tempCurrent: 14.0,
+        humidityCurrent: 86,
+        vehicleSpeed: 72,
+        transitDelayMinutes: 0,
+        estimatedArrivalTime: '18:40'
+      };
+    }
+    if (selectedVehicleId === 'v03') {
+      return {
+        ...baseIot,
+        vehicleId: '49C-312.88',
+        driverName: 'Lê Hoàng Nam (SĐT: 0977-654-321)',
+        locationName: 'Kho sơ chế Lô 04, Trại Mát, TP. Đà Lạt',
+        tempCurrent: 13.8,
+        humidityCurrent: 89,
+        vehicleSpeed: 0,
+        transitDelayMinutes: 0,
+        estimatedArrivalTime: '21:00'
+      };
+    }
+
+    const reportedTemp = incidents.TC02?.driverReport?.tempCurrent;
+    const currentTemp = driverClimate ? driverClimate.temp : (reportedTemp ?? baseIot.tempCurrent);
+    const currentHumidity = driverClimate ? driverClimate.humidity : baseIot.humidityCurrent;
+
+    return {
+      ...baseIot,
+      vehicleId: '49C-188.42',
+      driverName: 'Phan Thế Quân (SĐT: 0912-345-678)',
+      tempCurrent: currentTemp,
+      humidityCurrent: currentHumidity
+    };
+  }, [baseIot, selectedVehicleId, incidents.TC02?.driverReport?.tempCurrent, driverClimate]);
+
+  // Quản lý trạng thái đa đội xe (Multi-Fleet) đồng bộ thời gian thực
+  const fleet: FleetVehicle[] = useMemo(() => {
+    const isIncident = incidents.TC02?.isActive;
+    const isApproved = !!incidents.TC02?.selectedOption;
+    const currentTemp = driverClimate?.temp ?? (incidents.TC02?.driverReport?.tempCurrent ?? (isIncident ? (isApproved ? 13.5 : incidents.TC02?.tempSpike ?? 22.5) : 14.1));
+    const currentHumidity = driverClimate?.humidity ?? (isIncident ? 64 : 87);
+    const delayMinutes = incidents.TC02?.driverReport?.delayMinutes ?? (isIncident ? incidents.TC02?.delayMinutes ?? 45 : 0);
+    const v01Status: VehicleStatusType = isIncident ? (isApproved ? 'safe' : 'incident') : 'safe';
+
+    return FLEET_VEHICLES.map(v => {
+      if (v.id === 'v01') {
+        return {
+          ...v,
+          tempCurrent: currentTemp,
+          humidityCurrent: currentHumidity,
+          delayMinutes: delayMinutes,
+          status: v01Status,
+          currentCheckpointId: activeCheckpoint.id,
+          currentLocationName: isIncident ? (incidents.TC02?.driverReport?.location || incidents.TC02?.incidentLocation || 'Km 112, Đèo Bảo Lộc') : activeCheckpoint.name,
+          notes: isIncident
+            ? (isApproved ? `✔ Đã áp dụng ${incidents.TC02.selectedOption} · Bù lạnh cấp tốc` : '🚨 Báo động quá nhiệt thùng xe')
+            : `${activeCheckpoint.name} · Vận hành ổn định`
+        };
+      }
+      return v;
+    });
+  }, [incidents.TC02?.isActive, incidents.TC02?.selectedOption, incidents.TC02?.driverReport, incidents.TC02?.incidentLocation, incidents.TC02?.delayMinutes, incidents.TC02?.tempSpike, driverClimate, activeCheckpoint]);
+
+  const activeVehicle: FleetVehicle = useMemo(() => {
+    return fleet.find(v => v.id === selectedVehicleId) || fleet[0];
+  }, [fleet, selectedVehicleId]);
 
   return (
     <AppContext.Provider value={{
@@ -501,7 +737,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       resetIncident,
       reportDriverIncident,
       generateAiIncidentOptions,
-      confirmDriverOrder
+      confirmDriverOrder,
+      updateContainerClimate,
+      checkpoints: computedCheckpoints,
+      activeCheckpoint,
+      checkInCheckpoint,
+      fleet,
+      selectedVehicleId,
+      setSelectedVehicleId,
+      activeVehicle
     }}>
       {children}
     </AppContext.Provider>

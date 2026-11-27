@@ -245,9 +245,9 @@ export default function AboutPage() {
         </div>
 
         <div className="flex flex-col items-center justify-center">
-          <div className="w-20 h-20 rounded-3xl bg-white p-2.5 shadow-2xl mb-3 flex items-center justify-center border-2 border-indigo-400/40">
+          <div className="w-20 h-20 rounded-3xl bg-slate-900 border border-cyan-500/40 p-1 shadow-2xl shadow-cyan-500/20 mb-3 flex items-center justify-center overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="RosaSync" className="w-full h-full object-contain" />
+            <img src="/logo.png" alt="RosaSync" className="w-full h-full object-cover rounded-2xl" />
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-white leading-tight tracking-tight">
             Hồ Sơ Đề Án: RosaSync

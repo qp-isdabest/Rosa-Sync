@@ -8,6 +8,10 @@ const geist = Geist({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "RosaSync — AI Điều phối Chuỗi lạnh Hoa tươi Xuất khẩu",
   description: "Nền tảng AI hỗ trợ ra quyết định thu hoạch và điều phối xe lạnh theo thời gian thực — Lan Hồ Điệp Đà Lạt → Nhật Bản. AI in Economics 2026 — Nhóm DORAEMON (HCM-UTE).",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

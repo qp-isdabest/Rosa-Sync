@@ -5,13 +5,14 @@ import { useApp } from '@/context/AppContext';
 import type { UserRole } from '@/types';
 import {
   Radio, Flower2, AlertTriangle, Truck, Info, LogOut,
-  ShieldCheck, Bell
+  ShieldCheck, Bell, Database
 } from 'lucide-react';
 
 const NAV_PAGES = [
-  { key: 'tower' as const, label: 'Control Tower', icon: Radio, roles: ['ADMIN','COORDINATOR','VIEWER'] as UserRole[] },
-  { key: 'farm' as const, label: 'RosaFarm', icon: Flower2, roles: ['ADMIN','COORDINATOR','FARM_TECH','VIEWER'] as UserRole[] },
-  { key: 'incident' as const, label: 'Phòng Sự Cố AI', icon: AlertTriangle, roles: ['ADMIN','COORDINATOR','VIEWER'] as UserRole[] },
+  { key: 'tower' as const, label: 'Control Tower', icon: Radio, roles: ['ADMIN','COORDINATOR'] as UserRole[] },
+  { key: 'farm' as const, label: 'RosaFarm', icon: Flower2, roles: ['ADMIN','FARM_TECH'] as UserRole[] },
+  { key: 'incident' as const, label: 'Phòng Sự Cố AI', icon: AlertTriangle, roles: ['ADMIN','COORDINATOR'] as UserRole[] },
+  { key: 'viewer' as const, label: 'Cổng Khảo Sát & Giám Sát', icon: Database, roles: ['VIEWER','ADMIN'] as UserRole[] },
   { key: 'guest' as const, label: 'Cổng Tài Xế 3PL', icon: Truck, roles: ['GUEST'] as UserRole[] },
 ];
 
@@ -29,7 +30,7 @@ export default function TopNav() {
       {isIncidentActive && !incident.selectedOption && (
         <div className="bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white text-xs py-2 px-4 font-semibold text-center flex items-center justify-center gap-2 shadow-inner animate-fadeIn">
           <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-          <span>🚨 BÁO CÁO TỪ TÀI XẾ XE DL-79B: Tăng nhiệt {incident.driverReport?.tempCurrent ?? incident.tempSpike ?? 22.5}°C tại {incident.driverReport?.location || incident.incidentLocation || 'Đèo Bảo Lộc'} (Trễ +{incident.driverReport?.delayMinutes ?? incident.delayMinutes ?? 45}p) — Nguy cơ trễ Cut-off 20:00</span>
+          <span>🚨 BÁO CÁO TỪ TÀI XẾ XE 49C-188.42: Tăng nhiệt {incident.driverReport?.tempCurrent ?? incident.tempSpike ?? 22.5}°C tại {incident.driverReport?.location || incident.incidentLocation || 'Đèo Bảo Lộc'} (Trễ +{incident.driverReport?.delayMinutes ?? incident.delayMinutes ?? 45}p) — Nguy cơ trễ Cut-off 20:00</span>
           <button
             onClick={() => setPage('incident')}
             className="ml-2 bg-white/20 hover:bg-white/30 text-white px-3 py-0.5 rounded-full text-xs font-black transition-all underline"
@@ -51,12 +52,12 @@ export default function TopNav() {
           className="flex items-center gap-3 cursor-pointer select-none"
           onClick={() => setPage(allowedPages[0]?.key || 'tower')}
         >
-          <div className="w-10 h-10 rounded-2xl bg-white p-1 shadow-md flex items-center justify-center overflow-hidden flex-shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-slate-900 border border-cyan-500/30 p-0.5 shadow-lg shadow-cyan-500/10 flex items-center justify-center overflow-hidden flex-shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
               alt="RosaSync Logo"
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover rounded-xl"
             />
           </div>
           <div>
