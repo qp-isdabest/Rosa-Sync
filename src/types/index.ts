@@ -8,6 +8,7 @@ export interface CurrentUser {
   unit: string;
   avatar: string;
   color: string;
+  username?: string;
 }
 
 export type LotStatus = 'HARVESTED' | 'PRECOOLED' | 'IN_TRANSIT' | 'INCIDENT' | 'RESOLVED' | 'DELIVERED';

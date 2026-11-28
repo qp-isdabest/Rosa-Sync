@@ -74,10 +74,10 @@ export default function GuestPortal() {
   }, [iot.tempCurrent, iot.humidityCurrent]);
 
   const handleConfirmSaveClimate = async () => {
-    await updateContainerClimate(Number(editTemp), Number(editHumidity), selectedVehicleId);
+    await updateContainerClimate(Number(editTemp), Number(editHumidity), assignedVehicleId);
     setIsSavedClimate(true);
     setIsConfirmClimateModalOpen(false);
-    setToastMessage(`Đã cập nhật thùng xe ${activeVehicle.plateNumber}: ${editTemp}°C / ${editHumidity}%`);
+    setToastMessage(`Đã cập nhật thùng xe ${currentDriverVehicle.plateNumber}: ${editTemp}°C / ${editHumidity}%`);
     setTimeout(() => {
       setIsSavedClimate(false);
       setToastMessage(null);
@@ -87,14 +87,33 @@ export default function GuestPortal() {
   const handleRevertStandard = async () => {
     setEditTemp(14.0);
     setEditHumidity(88);
-    await updateContainerClimate(14.0, 88, selectedVehicleId);
-    setToastMessage(`Đã hoàn tác về nhiệt độ chuẩn 14.0°C / 88% cho xe ${activeVehicle.plateNumber}`);
+    await updateContainerClimate(14.0, 88, assignedVehicleId);
+    setToastMessage(`Đã hoàn tác về nhiệt độ chuẩn 14.0°C / 88% cho xe ${currentDriverVehicle.plateNumber}`);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  // Khóa cứng xe vận tải theo đúng tài xế đang đăng nhập (Account-Bound Vehicle Isolation)
+  const assignedVehicleId = React.useMemo(() => {
+    if (currentUser?.name?.includes('Trọng') || currentUser?.username?.includes('trong') || currentUser?.title?.includes('205.19')) {
+      return 'v02';
+    }
+    if (currentUser?.name?.includes('Nam') || currentUser?.username?.includes('nam') || currentUser?.title?.includes('312.88')) {
+      return 'v03';
+    }
+    return 'v01';
+  }, [currentUser]);
+
+  // Luôn đồng bộ selectedVehicleId với xe riêng của tài xế này
+  React.useEffect(() => {
+    if (selectedVehicleId !== assignedVehicleId) {
+      setSelectedVehicleId(assignedVehicleId);
+    }
+  }, [assignedVehicleId, selectedVehicleId, setSelectedVehicleId]);
+
   if (!currentUser) return null;
 
-  const isV01 = selectedVehicleId === 'v01';
+  const currentDriverVehicle = fleet.find(v => v.id === assignedVehicleId) || activeVehicle;
+  const isV01 = assignedVehicleId === 'v01';
   const isIncident = isV01 && incident.isActive;
   const isApproved = isV01 && !!incident.selectedOption;
 
@@ -124,40 +143,6 @@ export default function GuestPortal() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-      {/* Bộ Chọn Ca Trực Tài Xế & Xe Vận Tải (Multi-Fleet Driver Portal) */}
-      <div className="bg-[#0b1120] border border-slate-800 rounded-3xl p-4 shadow-xl space-y-2.5">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-          <span className="flex items-center gap-1.5">
-            <Truck className="w-4 h-4 text-emerald-400" />
-            Chọn Ca Trực Tài Xế &amp; Xe Vận Tải Lạnh:
-          </span>
-          <span className="text-[11px] text-cyan-400 font-normal">Đội xe chuyên dụng RosaCold</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {fleet.map((v) => {
-            const isSelected = selectedVehicleId === v.id;
-            return (
-              <button
-                key={v.id}
-                onClick={() => setSelectedVehicleId(v.id)}
-                className={`p-2.5 rounded-2xl border text-left text-xs transition-all ${
-                  isSelected
-                    ? 'bg-emerald-950/40 border-emerald-500 text-emerald-200 shadow-md ring-1 ring-emerald-500/50'
-                    : 'bg-[#070b14] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between font-bold">
-                  <span className="text-white">{v.plateNumber}</span>
-                  {isSelected && <span className="text-[10px] text-emerald-400 font-extrabold">● ĐANG TRỰC</span>}
-                </div>
-                <div className="text-[11px] truncate mt-0.5 text-slate-300 font-medium">{v.driverName}</div>
-                <div className="text-[10px] text-slate-500 truncate">{v.tripId}</div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Header */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white border border-slate-800 shadow-2xl">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -168,7 +153,7 @@ export default function GuestPortal() {
             <div>
               <h1 className="text-lg font-black text-white">Cổng Đối Tác 3PL &amp; Tài Xế Xe Lạnh</h1>
               <p className="text-slate-400 text-xs">
-                Tài xế: <strong className="text-white">{activeVehicle.driverName}</strong> (SĐT: {activeVehicle.driverPhone}) · Xe <strong className="text-cyan-400">{activeVehicle.plateNumber}</strong>
+                Tài xế: <strong className="text-white">{currentDriverVehicle.driverName}</strong> (SĐT: {currentDriverVehicle.driverPhone}) &bull; Xe chuyên dụng <strong className="text-cyan-400">{currentDriverVehicle.plateNumber}</strong>
               </p>
             </div>
           </div>
@@ -189,7 +174,7 @@ export default function GuestPortal() {
           <div>
             <p className="text-slate-400 text-[11px]">Nhiệm vụ phân công:</p>
             <p className="font-bold text-white text-sm mt-0.5">
-              {activeVehicle.tripId} · {activeVehicle.cargoVolume} (Bay: {activeVehicle.flightNumber.split('·')[0]})
+              {currentDriverVehicle.tripId} &bull; {currentDriverVehicle.cargoVolume} (Bay: {currentDriverVehicle.flightNumber.split('·')[0]})
             </p>
           </div>
           <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${isIncident && !isApproved
@@ -618,7 +603,7 @@ export default function GuestPortal() {
             <div className="bg-[#070b14] rounded-2xl p-4 border border-slate-800 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-400">Xe chuyên dụng:</span>
-                <span className="font-bold text-cyan-400 font-mono">{activeVehicle.plateNumber} ({activeVehicle.driverName})</span>
+                <span className="font-bold text-cyan-400 font-mono">{currentDriverVehicle.plateNumber} ({currentDriverVehicle.driverName})</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Nhiệt độ gửi lên:</span>
