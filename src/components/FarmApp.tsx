@@ -5,9 +5,8 @@ import type { FlowerAnalysisResult } from '@/types';
 import {
   Camera, Upload, CheckCircle2, XCircle, AlertTriangle, QrCode,
   Printer, RefreshCw, FileCheck, ShieldAlert,
-  Leaf, Trash2, ArrowUpRight, HelpCircle, SwitchCamera, Video, VideoOff
+  Trash2, ArrowUpRight, HelpCircle, SwitchCamera, Video, VideoOff
 } from 'lucide-react';
-import { TEST_SAMPLES_MADR } from '@/lib/agricultureDataset';
 
 function QRPrintModal({
   isOpen,
@@ -202,31 +201,6 @@ export default function FarmApp() {
       setIsAnalyzing(false);
     }
   }, []);
-
-  // Chạy mẫu thử nghiệm chuẩn từ Bộ NN&PTNT
-  const handleSelectSample = async (sampleId: string) => {
-    stopCamera();
-    setIsAnalyzing(true);
-    setUploadedFileName(`Mau_Thu_Nghiem_${sampleId}.png`);
-    try {
-      const res = await fetch('/api/ai/flower-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sampleId })
-      });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setAnalysisResult(data.data);
-        if (data.data.imageUrl) {
-          setUploadedImage(data.data.imageUrl);
-        }
-      }
-    } catch (err) {
-      console.error('Sample run error:', err);
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
 
   // Xử lý khi người dùng chọn file ảnh từ máy tính hoặc điện thoại
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -531,94 +505,6 @@ export default function FarmApp() {
               </button>
             </>
           )}
-        </div>
-      </div>
-
-      {/* Bộ Ảnh Thử Nghiệm Chuẩn Bộ NN&PTNT (1 Chạm Đánh Giá Nhanh) */}
-      <div className="mb-3 bg-[#0b1120] rounded-2xl p-3 border border-slate-800 space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-          <span className="flex items-center gap-1.5 text-cyan-400">
-            <Leaf className="w-3.5 h-3.5" />
-            Mẫu Thử Nghiệm Kiểm Định Nhanh:
-          </span>
-          <span className="text-[10px] text-slate-400 font-normal">Bấm để kiểm tra AI</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            {
-              id: 'sample-bsi2-pass',
-              icon: '🌸',
-              title: 'BSI 2 (18.5°)',
-              sub: 'Nụ hé chuẩn xuất khẩu',
-              badge: 'ĐẠT CHUẨN',
-              badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-              btnColor: 'bg-emerald-950/40 border-emerald-500/40 hover:bg-emerald-900/50 hover:border-emerald-400'
-            },
-            {
-              id: 'sample-botrytis-fail',
-              icon: '🍄',
-              title: 'Nấm Botrytis',
-              sub: 'Mốc xám đốm nụ hoa',
-              badge: 'CÁCH LY',
-              badgeColor: 'bg-red-500/20 text-red-300 border-red-500/30',
-              btnColor: 'bg-red-950/40 border-red-500/40 hover:bg-red-900/50 hover:border-red-400'
-            },
-            {
-              id: 'sample-anthracnose-fail',
-              icon: '🍂',
-              title: 'Thán Thư',
-              sub: 'Colletotrichum hoại tử',
-              badge: 'TỪ CHỐI',
-              badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
-              btnColor: 'bg-orange-950/40 border-orange-500/40 hover:bg-orange-900/50 hover:border-orange-400'
-            },
-            {
-              id: 'sample-budblast-downgrade',
-              icon: '🍁',
-              title: 'Vàng Nụ Sốc Nhiệt',
-              sub: 'Bán sỉ kênh nội địa',
-              badge: 'HẠ CẤP',
-              badgeColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
-              btnColor: 'bg-yellow-950/40 border-yellow-500/40 hover:bg-yellow-900/50 hover:border-yellow-400'
-            },
-            {
-              id: 'sample-bsi3-open',
-              icon: '🌺',
-              title: 'Nở Bung (34°)',
-              sub: 'Quá độ nở vận chuyển',
-              badge: 'QUÁ NỞ',
-              badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-              btnColor: 'bg-purple-950/40 border-purple-500/40 hover:bg-purple-900/50 hover:border-purple-400'
-            },
-            {
-              id: 'sample-non-orchid',
-              icon: '❌',
-              title: 'Ảnh Không Phải Hoa',
-              sub: 'Người, xe, vật thể lạ',
-              badge: 'TỪ CHỐI AI',
-              badgeColor: 'bg-slate-700/50 text-slate-300 border-slate-600',
-              btnColor: 'bg-slate-900/80 border-slate-700 hover:bg-slate-800 hover:border-slate-600'
-            }
-          ].map(s => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => handleSelectSample(s.id)}
-              className={`p-2.5 rounded-2xl border text-left transition-all flex flex-col justify-between group active:scale-[0.98] ${s.btnColor}`}
-            >
-              <div className="flex items-start justify-between gap-1">
-                <span className="text-sm">{s.icon}</span>
-                <span className={`text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded-full border ${s.badgeColor}`}>
-                  {s.badge}
-                </span>
-              </div>
-              <div className="mt-1.5">
-                <p className="text-[11px] font-black text-white leading-tight">{s.title}</p>
-                <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{s.sub}</p>
-              </div>
-            </button>
-          ))}
         </div>
       </div>
 
