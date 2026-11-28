@@ -134,21 +134,112 @@ export const FLEET_VEHICLES: FleetVehicle[] = [
 ];
 
 // ============================================================
-// LOT DATA - Lô hàng Lan Hồ Điệp mẫu chuẩn
+// LOT DATA - Danh mục Lô hàng Lan Hồ Điệp Xuất Khẩu (Master Lot Directory)
 // ============================================================
-export const MOCK_LOT: FlowerLot = {
-  id: 'lot089', lotCode: 'LOT-DL-2026-089',
-  flowerVariety: 'Lan Hồ Điệp (Phalaenopsis)', flowerVarietyEn: 'Phalaenopsis Orchid Class A',
-  exportMarket: 'Tokyo, Nhật Bản (Cảng hàng không Narita - JL752)',
-  contractValueVND: 200_000_000, quantityStems: 2500,
-  bsiLevel: 2, bsiConfidence: 92.4, petalAngleDegree: 18.5,
-  farmLocation: 'HTX Hoa Đà Lạt - Lô 04, Trại Mát, TP. Đà Lạt',
-  farmOwner: 'Hộ nông dân liên kết HTX Đà Lạt',
-  harvestTime: '06:30', precoolingTargetTempMin: 12,
-  precoolingTargetTempMax: 15, precoolingDurationHours: 2.0,
-  vehicleId: '49C-188.42', status: 'IN_TRANSIT',
-  qrLotId: 'LOT-DL-2026-089'
-};
+export const MASTER_FLOWER_LOTS: FlowerLot[] = [
+  {
+    id: 'lot089',
+    lotCode: 'LOT-DL-2026-089',
+    flowerVariety: 'Lan Hồ Điệp Trắng Đại A1 (V3 White)',
+    flowerVarietyEn: 'Phalaenopsis Orchid V3 Super White',
+    exportMarket: 'Tokyo, Nhật Bản (Cảng hàng không Narita - JL752)',
+    contractValueVND: 200_000_000,
+    quantityStems: 2500,
+    bsiLevel: 2,
+    bsiConfidence: 94.2,
+    petalAngleDegree: 18.5,
+    farmLocation: 'HTX Hoa Đà Lạt - Lô 04, Trại Mát, TP. Đà Lạt',
+    farmOwner: 'Hộ nông dân Trần Văn Sang (Liên kết HTX Đà Lạt)',
+    harvestTime: '06:30',
+    precoolingTargetTempMin: 12,
+    precoolingTargetTempMax: 15,
+    precoolingDurationHours: 2.0,
+    vehicleId: '49C-188.42',
+    status: 'IN_TRANSIT',
+    qrLotId: 'LOT-DL-2026-089'
+  },
+  {
+    id: 'lot090',
+    lotCode: 'LOT-DL-2026-090',
+    flowerVariety: 'Lan Hồ Điệp Vàng Hoàng Hậu (Yellow Crown)',
+    flowerVarietyEn: 'Phalaenopsis Orchid Golden Queen',
+    exportMarket: 'Tokyo, Nhật Bản (Cảng hàng không Haneda - NH892)',
+    contractValueVND: 185_000_000,
+    quantityStems: 2200,
+    bsiLevel: 2,
+    bsiConfidence: 93.8,
+    petalAngleDegree: 19.2,
+    farmLocation: 'Nhà màng Nông nghiệp CNC - Thôn Lộc Quý, Xuân Thọ, Đà Lạt',
+    farmOwner: 'Công ty Cổ phần Nông nghiệp Xanh RosaFarm',
+    harvestTime: '07:00',
+    precoolingTargetTempMin: 13,
+    precoolingTargetTempMax: 15,
+    precoolingDurationHours: 2.5,
+    vehicleId: '49C-205.19',
+    status: 'IN_TRANSIT',
+    qrLotId: 'LOT-DL-2026-090'
+  },
+  {
+    id: 'lot091',
+    lotCode: 'LOT-DL-2026-091',
+    flowerVariety: 'Lan Hồ Điệp Tím Đài Loan Đột Biến (Taiwan Purple)',
+    flowerVarietyEn: 'Phalaenopsis Orchid Taiwan Deep Purple',
+    exportMarket: 'Osaka, Nhật Bản (Cảng hàng không Kansai - VN320)',
+    contractValueVND: 220_000_000,
+    quantityStems: 2800,
+    bsiLevel: 2,
+    bsiConfidence: 95.5,
+    petalAngleDegree: 17.8,
+    farmLocation: 'Khu thực nghiệm giống hoa - Phường 11, TP. Đà Lạt',
+    farmOwner: 'Viện Nghiên cứu Khoa học Nông Lâm nghiệp Tây Nguyên',
+    harvestTime: '06:00',
+    precoolingTargetTempMin: 12,
+    precoolingTargetTempMax: 14,
+    precoolingDurationHours: 2.0,
+    vehicleId: '49C-312.88',
+    status: 'PRECOOLED',
+    qrLotId: 'LOT-DL-2026-091'
+  },
+  {
+    id: 'lot092',
+    lotCode: 'LOT-DL-2026-092',
+    flowerVariety: 'Lan Mini Phalaenopsis Đa Sắc Phối Bình (Changi Mix)',
+    flowerVarietyEn: 'Phalaenopsis Mini Multifora Rainbow Mix',
+    exportMarket: 'Singapore (Cảng hàng không Changi - SQ178)',
+    contractValueVND: 160_000_000,
+    quantityStems: 2000,
+    bsiLevel: 3,
+    bsiConfidence: 91.0,
+    petalAngleDegree: 28.5,
+    farmLocation: 'Vườn thực nghiệm Cầu Đất - Xã Trạm Hành, Đà Lạt',
+    farmOwner: 'Trang trại Hoa Cao Cấp LangBiang Flora',
+    harvestTime: '07:30',
+    precoolingTargetTempMin: 14,
+    precoolingTargetTempMax: 16,
+    precoolingDurationHours: 1.5,
+    vehicleId: '49C-188.42',
+    status: 'HARVESTED',
+    qrLotId: 'LOT-DL-2026-092'
+  }
+];
+
+export const MOCK_LOT: FlowerLot = MASTER_FLOWER_LOTS[0];
+
+// ============================================================
+// DANH SÁCH CHUYẾN BAY XUẤT KHẨU TỪ TÂN SƠN NHẤT (SGN CARGO)
+// ============================================================
+export const FLIGHT_OPTIONS: {
+  flightNumber: string;
+  airline: string;
+  route: string;
+  departureTime: string;
+  defaultCutoffHours: number;
+}[] = [
+  { flightNumber: 'JL752', airline: 'Japan Airlines', route: 'SGN → NRT (Tokyo Narita)', departureTime: '23:00', defaultCutoffHours: 3 },
+  { flightNumber: 'NH892', airline: 'All Nippon Airways', route: 'SGN → HND (Tokyo Haneda)', departureTime: '23:30', defaultCutoffHours: 3 },
+  { flightNumber: 'VN320', airline: 'Vietnam Airlines', route: 'SGN → KIX (Osaka Kansai)', departureTime: '00:30', defaultCutoffHours: 3 },
+  { flightNumber: 'CI784', airline: 'China Airlines', route: 'SGN → TPE (Taipei Taoyuan)', departureTime: '17:45', defaultCutoffHours: 3 }
+];
 
 // ============================================================
 // BACKWARD SCHEDULE - Thuật toán lập lịch ngược chuẩn

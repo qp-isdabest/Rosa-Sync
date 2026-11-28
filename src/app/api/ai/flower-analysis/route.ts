@@ -12,6 +12,39 @@ export async function POST(req: NextRequest) {
 
     // 1. Nếu người dùng chọn một trong các kịch bản mẫu từ dataset Bộ NN&PTNT
     if (sampleId) {
+      if (sampleId === 'sample-non-orchid') {
+        const rejectResult: FlowerAnalysisResult = {
+          imageUrl: imageBase64 || '/samples/sample-non-orchid.png',
+          imageQualityOk: false,
+          blurScore: 0.1,
+          qualityMessage: 'Không phát hiện hoa hoặc nụ hoa Lan Hồ Điệp trong hình ảnh (Đối tượng không phù hợp).',
+          bsiLevel: 1,
+          bsiConfidence: 0,
+          petalAngleDegree: 0,
+          bsiDescription: 'Từ chối nhận diện BSI: Không tìm thấy đối tượng hoa Lan.',
+          disease: {
+            id: 'HEALTHY',
+            nameVi: 'Không Phát Hiện Hoa Lan Hồ Điệp',
+            nameScientific: 'Non-Orchid / Unrelated Subject',
+            pathogenType: 'KHÔNG',
+            severity: 'CRITICAL',
+            quarantineRisk: true,
+            exportEligible: false,
+            madrRegulation: 'Quy chuẩn QCVN 01-19:2010/BNNPTNT: Ảnh bắt buộc phải là nụ hoa Lan Hồ Điệp',
+            symptoms: 'Hình ảnh chứa người, xe cộ, đồ vật linh tinh hoặc không liên quan đến hoa Lan.',
+            actionRecommendation: 'Vui lòng đưa camera lại gần nụ hoa số 1 tại vườn và chụp lại cận cảnh.',
+            color: '#EF4444'
+          },
+          decision: 'QUARANTINE_REJECT',
+          decisionTitle: '❌ TỪ CHỐI NHẬN DIỆN — ẢNH KHÔNG PHẢI HOA LAN HỒ ĐIỆP',
+          decisionDetail: 'Mô hình YOLOv8-Seg kiểm định phát hiện đối tượng không phải hoa Lan Hồ Điệp. Hệ thống tự động từ chối xử lý và không cấp mã QR.',
+          timestamp: new Date().toLocaleTimeString('vi-VN'),
+          aiEngine: 'YOLOv8-Seg (Object Filter) + MADR Classifier',
+          madrStandardRef: 'Cục Bảo vệ Thực vật — Bộ Nông nghiệp & PTNT Việt Nam'
+        };
+        return NextResponse.json({ success: true, data: rejectResult });
+      }
+
       const foundSample = TEST_SAMPLES_MADR.find(s => s.id === sampleId);
       if (foundSample) {
         const result = evaluateFlowerWithMADR({

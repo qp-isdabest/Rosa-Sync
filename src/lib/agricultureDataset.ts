@@ -165,6 +165,17 @@ export const TEST_SAMPLES_MADR: TestSampleFlower[] = [
     blurScore: 0.42,
     isBlurry: true,
     imageThumbnail: 'blurry_image'
+  },
+  {
+    id: 'sample-non-orchid',
+    title: 'Ảnh Không Phải Hoa Lan (Vật Thể Rác)',
+    subtitle: 'Phát hiện đối tượng sai · Bị hệ thống AI từ chối',
+    bsiLevel: 1,
+    angle: 0,
+    diseaseId: 'HEALTHY',
+    blurScore: 0.1,
+    isBlurry: true,
+    imageThumbnail: 'non_orchid'
   }
 ];
 

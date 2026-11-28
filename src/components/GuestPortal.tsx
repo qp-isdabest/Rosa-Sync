@@ -65,16 +65,31 @@ export default function GuestPortal() {
   const [editTemp, setEditTemp] = useState<number>(iot.tempCurrent);
   const [editHumidity, setEditHumidity] = useState<number>(iot.humidityCurrent);
   const [isSavedClimate, setIsSavedClimate] = useState<boolean>(false);
+  const [isConfirmClimateModalOpen, setIsConfirmClimateModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
     setEditTemp(iot.tempCurrent);
     setEditHumidity(iot.humidityCurrent);
   }, [iot.tempCurrent, iot.humidityCurrent]);
 
-  const handleSaveClimate = async () => {
-    await updateContainerClimate(Number(editTemp), Number(editHumidity));
+  const handleConfirmSaveClimate = async () => {
+    await updateContainerClimate(Number(editTemp), Number(editHumidity), selectedVehicleId);
     setIsSavedClimate(true);
-    setTimeout(() => setIsSavedClimate(false), 2500);
+    setIsConfirmClimateModalOpen(false);
+    setToastMessage(`Đã cập nhật thùng xe ${activeVehicle.plateNumber}: ${editTemp}°C / ${editHumidity}%`);
+    setTimeout(() => {
+      setIsSavedClimate(false);
+      setToastMessage(null);
+    }, 3500);
+  };
+
+  const handleRevertStandard = async () => {
+    setEditTemp(14.0);
+    setEditHumidity(88);
+    await updateContainerClimate(14.0, 88, selectedVehicleId);
+    setToastMessage(`Đã hoàn tác về nhiệt độ chuẩn 14.0°C / 88% cho xe ${activeVehicle.plateNumber}`);
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
   if (!currentUser) return null;
@@ -535,16 +550,39 @@ export default function GuestPortal() {
             </div>
           </div>
 
-          {/* Nút Lưu & Cảnh báo vượt ngưỡng */}
-          <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={handleSaveClimate}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-2 active:scale-95 transition-all"
-            >
-              <Check className="w-4 h-4" />
-              <span>{isSavedClimate ? '✔ Đã Đồng Bộ Thông Số Lên Hệ Thống' : 'Lưu & Cập Nhật Lên Trung Tâm'}</span>
-            </button>
+          {/* Thông báo cập nhật nhanh dạng Toast */}
+          {toastMessage && (
+            <div className="bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn shadow-lg">
+              <span className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-400" />
+                {toastMessage}
+              </span>
+              <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white text-xs">✕</button>
+            </div>
+          )}
+
+          {/* Nút Cập Nhật & Nút Hoàn Tác & Cảnh báo vượt ngưỡng */}
+          <div className="flex items-center justify-between flex-wrap gap-2.5 pt-2 border-t border-slate-800">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setIsConfirmClimateModalOpen(true)}
+                className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-2 active:scale-95 transition-all"
+              >
+                <Check className="w-4 h-4" />
+                <span>{isSavedClimate ? '✔ Đã Đồng Bộ' : 'Cập Nhật Lên Trung Tâm'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRevertStandard}
+                className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-xl border border-slate-700 flex items-center gap-1.5 active:scale-95 transition-all"
+                title="Bấm để hoàn tác nếu bạn chỉnh nhầm"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Hoàn Tác Về Chuẩn (14°C)</span>
+              </button>
+            </div>
 
             {editTemp > 15 && !isIncident && (
               <button
@@ -562,6 +600,62 @@ export default function GuestPortal() {
           </div>
         </div>
       </div>
+
+      {/* Modal Xác Nhận Điều Chỉnh Vi Khí Hậu Để Tránh Tài Xế Bấm Nhầm */}
+      {isConfirmClimateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#0b1120] border border-cyan-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                <Thermometer className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-white">Xác Nhận Cập Nhật Thùng Xe</h3>
+                <p className="text-xs text-slate-400">Kiểm tra thông số trước khi truyền tín hiệu về Trung tâm điều hành</p>
+              </div>
+            </div>
+
+            <div className="bg-[#070b14] rounded-2xl p-4 border border-slate-800 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Xe chuyên dụng:</span>
+                <span className="font-bold text-cyan-400 font-mono">{activeVehicle.plateNumber} ({activeVehicle.driverName})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Nhiệt độ gửi lên:</span>
+                <span className={`font-black font-mono text-sm ${editTemp > 15 ? 'text-red-400' : 'text-emerald-400'}`}>
+                  {editTemp}°C {editTemp > 15 ? '(VƯỢT NGƯỠNG AN TOÀN)' : '(ĐẠT CHUẨN)'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Độ ẩm gửi lên:</span>
+                <span className="font-bold font-mono text-cyan-400">{editHumidity}%</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-400 italic">
+              * Dữ liệu này được mã hóa và đồng bộ thời gian thực theo QCVN sang tài khoản Giám đốc &amp; Điều phối viên.
+            </p>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={handleConfirmSaveClimate}
+                className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              >
+                <Check className="w-4 h-4" />
+                <span>Xác Nhận Lưu Thông Số</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsConfirmClimateModalOpen(false)}
+                className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 active:scale-95 transition-all"
+              >
+                Hủy / Chỉnh lại
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* QR Certificate with Privacy Protection */}
       <div className="bg-[#0b1120] rounded-3xl border border-slate-800 shadow-xl overflow-hidden">

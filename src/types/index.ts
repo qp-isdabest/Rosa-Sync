@@ -37,6 +37,14 @@ export interface FlowerLot {
   qrLotId: string;
 }
 
+export interface FlightOption {
+  flightNumber: string;
+  airline: string;
+  route: string;
+  departureTime: string;
+  defaultCutoffHours: number;
+}
+
 export interface BackwardSchedule {
   flightNumber: string;
   flightRoute: string;

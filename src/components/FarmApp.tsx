@@ -5,8 +5,9 @@ import type { FlowerAnalysisResult } from '@/types';
 import {
   Camera, Upload, CheckCircle2, XCircle, AlertTriangle, QrCode,
   Printer, RefreshCw, FileCheck, ShieldAlert,
-  Leaf, Trash2, ArrowUpRight
+  Leaf, Trash2, ArrowUpRight, HelpCircle, SwitchCamera, Video, VideoOff
 } from 'lucide-react';
+import { TEST_SAMPLES_MADR } from '@/lib/agricultureDataset';
 
 function QRPrintModal({
   isOpen,
@@ -104,8 +105,80 @@ export default function FarmApp() {
   const [analysisResult, setAnalysisResult] = useState<FlowerAnalysisResult | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  // State Camera thực địa
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [showAiGuide, setShowAiGuide] = useState<boolean>(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Mở luồng Camera WebRTC (Camera sau/trước)
+  const startCamera = async (facing: 'environment' | 'user' = cameraFacing) => {
+    setCameraError(null);
+    try {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setIsCameraActive(true);
+      setCameraFacing(facing);
+      setUploadedImage(null);
+    } catch (err: any) {
+      console.error('Camera access error:', err);
+      setCameraError('Không thể mở camera thiết bị (Vui lòng cấp quyền truy cập máy ảnh hoặc sử dụng tính năng tải ảnh).');
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setIsCameraActive(false);
+    setCameraError(null);
+  };
+
+  const switchCamera = () => {
+    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    startCamera(nextFacing);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const base64 = canvas.toDataURL('image/jpeg', 0.92);
+    setUploadedImage(base64);
+    const timeCode = new Date().toLocaleTimeString('vi-VN').replace(/:/g, '-');
+    const photoName = `LiveCam_LanHoDiep_${timeCode}.jpg`;
+    setUploadedFileName(photoName);
+    stopCamera();
+    analyzeFlowerImage(base64, photoName);
+  };
+
+  // Dọn dẹp stream camera khi thoát component
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
 
   // Gọi API AI phân tích ảnh
   const analyzeFlowerImage = useCallback(async (imageBase64: string, fileName: string) => {
@@ -130,10 +203,36 @@ export default function FarmApp() {
     }
   }, []);
 
+  // Chạy mẫu thử nghiệm chuẩn từ Bộ NN&PTNT
+  const handleSelectSample = async (sampleId: string) => {
+    stopCamera();
+    setIsAnalyzing(true);
+    setUploadedFileName(`Mau_Thu_Nghiem_${sampleId}.png`);
+    try {
+      const res = await fetch('/api/ai/flower-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleId })
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setAnalysisResult(data.data);
+        if (data.data.imageUrl) {
+          setUploadedImage(data.data.imageUrl);
+        }
+      }
+    } catch (err) {
+      console.error('Sample run error:', err);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   // Xử lý khi người dùng chọn file ảnh từ máy tính hoặc điện thoại
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      stopCamera();
       processSelectedFile(file);
     }
   };
@@ -161,6 +260,7 @@ export default function FarmApp() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
+    stopCamera();
     const file = e.dataTransfer.files?.[0];
     if (file && file.type.startsWith('image/')) {
       processSelectedFile(file);
@@ -168,6 +268,7 @@ export default function FarmApp() {
   };
 
   const handleClearImage = () => {
+    stopCamera();
     setUploadedImage(null);
     setUploadedFileName(null);
     setAnalysisResult(null);
@@ -216,7 +317,18 @@ export default function FarmApp() {
         className="hidden"
       />
 
-      {/* Upload Zone / Viewfinder */}
+      {/* Camera Error Alert */}
+      {cameraError && (
+        <div className="mb-2 bg-red-950/80 border border-red-700/80 text-red-200 rounded-2xl p-2.5 text-[11px] flex items-center justify-between">
+          <span className="flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+            {cameraError}
+          </span>
+          <button onClick={() => setCameraError(null)} className="text-slate-400 hover:text-white">✕</button>
+        </div>
+      )}
+
+      {/* Upload Zone / Live Camera Viewfinder */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -229,18 +341,70 @@ export default function FarmApp() {
         <div className="flex items-center justify-between mb-2">
           <span className="bg-emerald-950/80 text-emerald-400 font-mono font-bold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-emerald-800/80 inline-flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            AI TARGET: NỤ GỐC SỐ 1
+            {isCameraActive ? 'LIVE WEBRTC CAMERA' : 'AI TARGET: NỤ GỐC SỐ 1'}
           </span>
-          {uploadedFileName && (
-            <span className="text-[10px] text-slate-400 font-mono truncate max-w-[130px]">
-              {uploadedFileName}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowAiGuide(true)}
+              className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1 underline underline-offset-2"
+              title="Tìm hiểu cách AI nhận diện và tiêu chuẩn Bộ NN&PTNT"
+            >
+              <HelpCircle className="w-3 h-3" />
+              <span>Cơ chế AI?</span>
+            </button>
+            {uploadedFileName && !isCameraActive && (
+              <span className="text-[10px] text-slate-400 font-mono truncate max-w-[100px]">
+                {uploadedFileName}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Viewport: Upload Box if empty, or Image Display if uploaded */}
-        <div className="relative w-full h-52 bg-[#050811] rounded-2xl flex items-center justify-center overflow-hidden border border-slate-800/80">
-          {uploadedImage ? (
+        {/* Viewport: Live Camera Feed or Upload Box or Image Display */}
+        <div className="relative w-full h-56 bg-[#050811] rounded-2xl flex items-center justify-center overflow-hidden border border-slate-800/80">
+          {isCameraActive ? (
+            /* Live Camera Stream */
+            <div className="relative w-full h-full bg-black">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+              {/* Camera Overlays */}
+              <div className="absolute top-2 right-2 flex items-center gap-1.5 z-10">
+                <button
+                  type="button"
+                  onClick={switchCamera}
+                  className="p-1.5 rounded-xl bg-black/60 text-white hover:bg-black/90 border border-slate-700 backdrop-blur-md"
+                  title="Đổi camera trước / sau"
+                >
+                  <SwitchCamera className="w-4 h-4 text-cyan-400" />
+                </button>
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="p-1.5 rounded-xl bg-black/60 text-white hover:bg-black/90 border border-slate-700 backdrop-blur-md"
+                  title="Đóng camera"
+                >
+                  <VideoOff className="w-4 h-4 text-red-400" />
+                </button>
+              </div>
+
+              {/* Shutter Button floating inside camera */}
+              <div className="absolute bottom-3 inset-x-0 flex justify-center z-10">
+                <button
+                  type="button"
+                  onClick={capturePhoto}
+                  className="px-5 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs shadow-xl flex items-center gap-2 active:scale-95 transition-transform"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Chụp &amp; Phân Tích Ngay</span>
+                </button>
+              </div>
+            </div>
+          ) : uploadedImage ? (
             <div className="relative w-full h-full flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -259,19 +423,31 @@ export default function FarmApp() {
               )}
             </div>
           ) : (
-            /* Upload Call to Action */
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center p-6 text-center cursor-pointer group hover:bg-slate-900/60 transition-colors w-full h-full"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform mb-3 shadow-inner">
-                <Upload className="w-7 h-7" />
+            /* Upload / Camera Choices */
+            <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full gap-2">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => startCamera('environment')}
+                  className="w-12 h-12 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 hover:scale-110 transition-transform shadow-md"
+                  title="Bật camera chụp ảnh hoa trực tiếp"
+                >
+                  <Camera className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 hover:scale-110 transition-transform shadow-md"
+                  title="Chọn file ảnh từ máy"
+                >
+                  <Upload className="w-6 h-6" />
+                </button>
               </div>
               <p className="font-bold text-xs text-white">
-                Bấm để tải ảnh nụ hoa hoặc Kéo thả vào đây
+                Chụp ảnh nụ hoa bằng Camera hoặc Tải file lên
               </p>
-              <p className="text-[10px] text-slate-400 mt-1">
-                Hỗ trợ ảnh chụp JPG, PNG hoặc camera điện thoại
+              <p className="text-[10px] text-slate-400">
+                AI sẽ tự động kiểm tra đối tượng, đo góc nụ BSI &amp; rà soát bệnh hại kiểm dịch
               </p>
             </div>
           )}
@@ -288,7 +464,7 @@ export default function FarmApp() {
           )}
 
           {/* Bottom tag inside viewfinder */}
-          {analysisResult && (
+          {analysisResult && !isCameraActive && (
             <div className="absolute bottom-2 inset-x-2 flex justify-between items-center text-[10px] px-1 pointer-events-none">
               <span className="text-slate-300 font-mono bg-black/70 px-1.5 py-0.5 rounded">
                 BSI CẤP {analysisResult.bsiLevel}
@@ -309,16 +485,30 @@ export default function FarmApp() {
         {/* Action Buttons */}
         <div className="flex gap-2 mt-2.5">
           <button
+            type="button"
+            onClick={() => {
+              if (isCameraActive) capturePhoto();
+              else startCamera('environment');
+            }}
+            className="flex-1 py-2.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <Camera className="w-4 h-4" />
+            <span>{isCameraActive ? 'Chụp Ngay' : 'Mở Camera Trực Tiếp'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             className="flex-1 py-2.5 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-95"
           >
             <Upload className="w-4 h-4" />
-            <span>{uploadedImage ? 'Chọn Ảnh Khác' : 'Tải Ảnh Hoa Lên'}</span>
+            <span>Tải Ảnh Từ File</span>
           </button>
 
           {uploadedImage && (
             <>
               <button
+                type="button"
                 onClick={() => {
                   if (uploadedImage && uploadedFileName) {
                     analyzeFlowerImage(uploadedImage, uploadedFileName);
@@ -329,10 +519,10 @@ export default function FarmApp() {
                 title="Quét lại"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isAnalyzing ? 'animate-spin' : ''}`} />
-                <span>Quét Lại</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleClearImage}
                 className="py-2.5 px-3 bg-slate-800 hover:bg-red-950/70 text-slate-400 hover:text-red-400 rounded-xl text-xs font-bold transition-all border border-slate-700"
                 title="Xóa ảnh"
@@ -343,6 +533,83 @@ export default function FarmApp() {
           )}
         </div>
       </div>
+
+      {/* Bộ Ảnh Thử Nghiệm Chuẩn Bộ NN&PTNT (1 Chạm Đánh Giá Nhanh) */}
+      <div className="mb-3 bg-[#0b1120] rounded-2xl p-2.5 border border-slate-800">
+        <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-1.5">
+          <span className="flex items-center gap-1 text-cyan-400">
+            <Leaf className="w-3.5 h-3.5" />
+            Mẫu Thử Nghiệm Kiểm Định Nhanh (Bấm để thử các trường hợp):
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          {[
+            { id: 'sample-bsi2-pass', label: '🌸 BSI 2 Đạt Chuẩn (18.5°)', badge: 'ĐẠT', color: 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60' },
+            { id: 'sample-botrytis-fail', label: '🍄 Nấm Botrytis Mốc Xám', badge: 'CÁCH LY', color: 'bg-red-950/50 border-red-500/40 text-red-300 hover:bg-red-900/60' },
+            { id: 'sample-anthracnose-fail', label: '🍂 Thán Thư Colletotrichum', badge: 'TỪ CHỐI', color: 'bg-orange-950/50 border-orange-500/40 text-orange-300 hover:bg-orange-900/60' },
+            { id: 'sample-budblast-downgrade', label: '🍁 Vàng Nụ Sốc Nhiệt', badge: 'NỘI ĐỊA', color: 'bg-yellow-950/50 border-yellow-500/40 text-yellow-300 hover:bg-yellow-900/60' },
+            { id: 'sample-bsi3-open', label: '🌺 Nở Bung BSI 3 (34°)', badge: 'QUÁ NỞ', color: 'bg-purple-950/50 border-purple-500/40 text-purple-300 hover:bg-purple-900/60' },
+            { id: 'sample-non-orchid', label: '❌ Ảnh Không Phải Hoa', badge: 'TỪ CHỐI AI', color: 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800' }
+          ].map(s => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => handleSelectSample(s.id)}
+              className={`p-2 rounded-xl border text-left text-[10px] font-bold transition-all flex flex-col justify-between ${s.color}`}
+            >
+              <span className="truncate">{s.label}</span>
+              <span className="text-[9px] uppercase font-mono font-extrabold mt-1 self-start px-1.5 py-0.2 rounded bg-black/40">
+                {s.badge}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Modal Giải Thích Cơ Chế AI & Quy Chuẩn Kiểm Định Thực Vật */}
+      {showAiGuide && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#0b1120] border border-cyan-500/50 rounded-3xl p-6 max-w-lg w-full shadow-2xl text-xs space-y-3.5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🔬</span>
+                <h3 className="text-sm font-black text-white">Cơ Chế Nhận Diện AI &amp; Tiêu Chuẩn Xuất Khẩu</h3>
+              </div>
+              <button onClick={() => setShowAiGuide(false)} className="text-slate-400 hover:text-white text-base">✕</button>
+            </div>
+
+            <div className="space-y-3 text-slate-300 leading-relaxed">
+              <div className="bg-[#070b14] p-3 rounded-2xl border border-slate-800">
+                <p className="font-bold text-cyan-400 mb-1">1. Tầng 1 — Lọc Đối Tượng &amp; Phân Đoạn Cánh (YOLOv8-Seg):</p>
+                <p className="text-[11px]">
+                  Kiểm định xem hình ảnh có thực sự là nụ hoa Lan Hồ Điệp (Phalaenopsis) không. Nếu người dùng tải lên hình con người, xe cộ, đồ vật linh tinh hoặc ảnh mờ dưới ngưỡng (blur &lt; 0.70), AI sẽ <strong>TỪ CHỐI NHẬN DIỆN</strong> và không cấp mã QR xuất khẩu.
+                </p>
+              </div>
+
+              <div className="bg-[#070b14] p-3 rounded-2xl border border-slate-800">
+                <p className="font-bold text-emerald-400 mb-1">2. Tầng 2 — Đo Góc Nụ BSI (Bud Size Index Cấp 1–5):</p>
+                <p className="text-[11px]">
+                  Bóc tách đường bao cánh hoa của nụ gốc số 1 để tính góc mở &theta;. Độ chín thu hoạch tối ưu xuất khẩu đi Nhật Bản (Tokyo Narita / Haneda) là <strong>BSI Cấp 2 (15° – 25°)</strong>. Lúc này nụ vừa hé vàng, chuyển hóa năng lượng hô hấp chậm nhất, bảo quản lạnh 14°C tối ưu nhất suốt chuyến bay 12h.
+                </p>
+              </div>
+
+              <div className="bg-[#070b14] p-3 rounded-2xl border border-slate-800">
+                <p className="font-bold text-red-400 mb-1">3. Tầng 3 — Kiểm Dịch Thực Vật (QCVN 01-19:2010/BNNPTNT):</p>
+                <p className="text-[11px]">
+                  Mô hình ResNet50-MADR / Gemini 3 Flash Vision quét từng vi điểm cánh hoa để phát hiện vết nấm <em>Botrytis cinerea</em> (mốc xám), <em>Colletotrichum</em> (thán thư) hoặc thối nhũn vi khuẩn. Nếu phát hiện vi phạm, hệ thống tự động gắn cờ <strong>CÁCH LY KIỂM DỊCH</strong> và đình chỉ xuất hàng.
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowAiGuide(false)}
+              className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl text-xs"
+            >
+              Đã Hiểu
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Result Section */}
       {analysisResult ? (

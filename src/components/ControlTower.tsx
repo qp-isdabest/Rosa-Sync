@@ -1,14 +1,15 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '@/context/AppContext';
-import { formatVND, BASE_OPTIONS } from '@/lib/mockData';
+import { formatVND, BASE_OPTIONS, FLIGHT_OPTIONS } from '@/lib/mockData';
+import { calcBackwardSchedule } from '@/lib/algorithms';
 import { generateRealtimeTelemetry, formatShortTime, formatTime, formatDate } from '@/lib/realtime';
 import DispatchOrderModal from './DispatchOrderModal';
 import {
   Thermometer, MapPin, Clock, AlertTriangle, CheckCircle2,
   Navigation, Zap, ArrowRight, ShieldCheck,
   Sparkles, ChevronRight, Activity, Radio, Cpu, RefreshCw,
-  Truck, Phone, Package
+  Truck, Phone, Package, Plane, SlidersHorizontal, Check
 } from 'lucide-react';
 import {
   XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
@@ -359,6 +360,28 @@ export default function ControlTower() {
 
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
   const [liveClock, setLiveClock] = useState<Date>(new Date());
+
+  // State Lập Lịch Ngược Tương Tác (Interactive Backward Scheduler)
+  const [selectedFlightNumber, setSelectedFlightNumber] = useState<string>('JL752');
+  const [flightDeparture, setFlightDeparture] = useState<string>('23:00');
+  const [airportBuffer, setAirportBuffer] = useState<number>(3.0);
+  const [transitHours, setTransitHours] = useState<number>(6.0);
+  const [passRiskBuffer, setPassRiskBuffer] = useState<number>(90);
+  const [precoolingHours, setPrecoolingHours] = useState<number>(2.0);
+  const [packagingHours, setPackagingHours] = useState<number>(1.0);
+  const [showConfigPanel, setShowConfigPanel] = useState<boolean>(false);
+  const [schedulerSavedToast, setSchedulerSavedToast] = useState<string | null>(null);
+
+  const computedSchedule = useMemo(() => {
+    return calcBackwardSchedule(
+      flightDeparture,
+      airportBuffer,
+      transitHours,
+      passRiskBuffer,
+      precoolingHours,
+      packagingHours
+    );
+  }, [flightDeparture, airportBuffer, transitHours, passRiskBuffer, precoolingHours, packagingHours]);
 
   useEffect(() => {
     const timer = setInterval(() => setLiveClock(new Date()), 1000);
@@ -1032,40 +1055,265 @@ export default function ControlTower() {
         </ResponsiveContainer>
       </div>
 
-      {/* Backward Scheduling Timeline (Bottom) */}
-      <div className="bg-[#0b1120] rounded-3xl border border-slate-800 p-5 md:p-6 shadow-xl">
-        <div className="flex items-center gap-2 mb-4">
-          <Clock className="w-5 h-5 text-indigo-400" />
-          <h3 className="font-black text-white text-sm">Bảng Lập Lịch Ngược Heuristic (Backward Timeline)</h3>
-          <span className="text-xs text-slate-400 ml-auto hidden sm:inline">
-            {isApproved ? 'Đã điều chuyển sang chuyến bay JL758 (Cut-off 23:30)' : 'Tính lùi từ giờ bay JL752 (23:00)'}
-          </span>
+      {/* BẢNG LẬP LỊCH NGƯỢC TƯƠNG TÁC HEURISTIC (BACKWARD LOGISTICS SCHEDULER) */}
+      <div className="bg-[#0b1120] rounded-3xl border border-slate-800 p-5 md:p-6 shadow-xl space-y-4">
+        {/* Header & Controls */}
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-black text-white text-base">Bảng Lập Lịch Ngược Heuristic (Interactive Backward Scheduler)</h3>
+              <p className="text-xs text-slate-400">
+                Thu thập giờ bay thực tế &bull; Tính lùi chính xác giờ cắt cành tối ưu tại Trại Mát
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowConfigPanel(!showConfigPanel)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                showConfigPanel
+                  ? 'bg-indigo-600 text-white border-indigo-500'
+                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{showConfigPanel ? 'Đóng Tham Số' : 'Tùy Chỉnh Tham Số (Sliders)'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-          {[
-            { step: '1. Khung giờ vàng cắt hoa', time: '06:30', note: 'Tại vườn Trại Mát', color: 'border-emerald-800/80 bg-emerald-950/40 text-emerald-300' },
-            { step: '2. Sơ lạnh Pre-cooling', time: '08:00', note: '2h hạ nhiệt về 14°C', color: 'border-blue-800/80 bg-blue-950/40 text-blue-300' },
-            { step: '3. Xe 3PL nhận hàng', time: '10:30', note: 'Bốc xếp Zero-Wait', color: 'border-purple-800/80 bg-purple-950/40 text-purple-300' },
-            {
-              step: isApproved ? '4. Cut-off Chuyến Đêm (JL758)' : '4. Giờ Cut-off TSN (JL752)',
-              time: isApproved ? '23:30' : '20:00',
-              note: isApproved ? '✔ Kịp Cut-off sau điều chuyển' : '+90p buffer kẹt đèo',
-              color: isApproved ? 'border-emerald-800/80 bg-emerald-950/40 text-emerald-300' : 'border-amber-800/80 bg-amber-950/40 text-amber-300'
-            },
-            {
-              step: isApproved ? '5. Cất cánh JL758' : '5. Cất cánh JL752',
-              time: isApproved ? '01:15' : '23:00',
-              note: 'Bay đi Tokyo Narita',
-              color: 'border-indigo-800/80 bg-indigo-950/40 text-indigo-300'
-            },
-          ].map((item, idx) => (
-            <div key={idx} className={`p-3.5 rounded-2xl border ${item.color} flex flex-col justify-between`}>
-              <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">{item.step}</p>
-              <p className="text-xl font-black font-mono my-1">{item.time}</p>
-              <p className="text-[10px] opacity-75">{item.note}</p>
+        {/* Thông báo áp dụng lịch Toast */}
+        {schedulerSavedToast && (
+          <div className="bg-emerald-950/90 border border-emerald-500 text-emerald-200 px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
+            <span className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400" />
+              {schedulerSavedToast}
+            </span>
+            <button onClick={() => setSchedulerSavedToast(null)} className="text-slate-400 hover:text-white text-xs">✕</button>
+          </div>
+        )}
+
+        {/* 1. Bộ Chọn Chuyến Bay Thực Tế (Live Flight Selector) */}
+        <div>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-2">
+            <span className="flex items-center gap-1.5 text-cyan-400">
+              <Plane className="w-4 h-4" />
+              Chọn Chuyến Bay Xuất Khẩu Tại Tân Sơn Nhất (SGN Air Cargo):
+            </span>
+            <span className="text-[11px] text-slate-400">Giờ bay cất cánh (STD): <strong className="text-white font-mono">{flightDeparture}</strong></span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {FLIGHT_OPTIONS.map((flight) => {
+              const isSelected = selectedFlightNumber === flight.flightNumber;
+              return (
+                <button
+                  key={flight.flightNumber}
+                  type="button"
+                  onClick={() => {
+                    setSelectedFlightNumber(flight.flightNumber);
+                    setFlightDeparture(flight.departureTime);
+                    setAirportBuffer(flight.defaultCutoffHours);
+                  }}
+                  className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                    isSelected
+                      ? 'bg-indigo-950/50 border-indigo-500 text-indigo-200 shadow-lg ring-1 ring-indigo-500/50'
+                      : 'bg-[#070b14] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-black font-mono text-sm">
+                    <span className="text-white">{flight.flightNumber}</span>
+                    <span className="text-xs text-cyan-400 font-bold">{flight.departureTime}</span>
+                  </div>
+                  <div className="text-[10px] text-slate-300 font-medium truncate mt-0.5">{flight.route}</div>
+                  <div className="text-[9px] text-slate-500 truncate mt-0.5">{flight.airline}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 2. Bảng Tham Số Điều Chỉnh (Interactive Parameter Sliders) */}
+        {showConfigPanel && (
+          <div className="bg-[#070b14] rounded-2xl p-4 border border-slate-800 space-y-4 animate-fadeIn">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
+                Cấu Hình Đệm An Toàn Chuỗi Lạnh Tuyến QL20:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTransitHours(6.0);
+                  setPassRiskBuffer(90);
+                  setPrecoolingHours(2.0);
+                  setPackagingHours(1.0);
+                  setAirportBuffer(3.0);
+                }}
+                className="text-[11px] text-slate-400 hover:text-cyan-400 underline"
+              >
+                Đặt lại mặc định
+              </button>
             </div>
-          ))}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {/* Slider 1: Thời gian vận chuyển QL20 */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between font-medium">
+                  <span className="text-slate-400">Thời gian chạy xe QL20:</span>
+                  <span className="font-bold text-white font-mono">{transitHours} giờ</span>
+                </div>
+                <input
+                  type="range"
+                  min="4.5"
+                  max="8.5"
+                  step="0.5"
+                  value={transitHours}
+                  onChange={(e) => setTransitHours(Number(e.target.value))}
+                  className="w-full accent-cyan-500"
+                />
+              </div>
+
+              {/* Slider 2: Đệm kẹt đèo Bảo Lộc */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between font-medium">
+                  <span className="text-slate-400">Đệm rủi ro đèo Bảo Lộc:</span>
+                  <span className="font-bold text-amber-400 font-mono">+{passRiskBuffer} phút</span>
+                </div>
+                <input
+                  type="range"
+                  min="30"
+                  max="180"
+                  step="15"
+                  value={passRiskBuffer}
+                  onChange={(e) => setPassRiskBuffer(Number(e.target.value))}
+                  className="w-full accent-amber-500"
+                />
+              </div>
+
+              {/* Slider 3: Tiền làm lạnh Pre-cooling */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between font-medium">
+                  <span className="text-slate-400">Thời gian sơ lạnh Pre-cooling:</span>
+                  <span className="font-bold text-blue-400 font-mono">{precoolingHours} giờ</span>
+                </div>
+                <input
+                  type="range"
+                  min="1.0"
+                  max="4.0"
+                  step="0.5"
+                  value={precoolingHours}
+                  onChange={(e) => setPrecoolingHours(Number(e.target.value))}
+                  className="w-full accent-blue-500"
+                />
+              </div>
+
+              {/* Slider 4: Đóng gói niêm phong */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between font-medium">
+                  <span className="text-slate-400">Thời gian đóng gói niêm phong:</span>
+                  <span className="font-bold text-purple-400 font-mono">{packagingHours} giờ</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="2.5"
+                  step="0.5"
+                  value={packagingHours}
+                  onChange={(e) => setPackagingHours(Number(e.target.value))}
+                  className="w-full accent-purple-500"
+                />
+              </div>
+
+              {/* Slider 5: Đệm tiếp nhận kho TCS */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between font-medium">
+                  <span className="text-slate-400">Cut-off trước giờ bay (TCS):</span>
+                  <span className="font-bold text-emerald-400 font-mono">{airportBuffer} giờ</span>
+                </div>
+                <input
+                  type="range"
+                  min="2.0"
+                  max="5.0"
+                  step="0.5"
+                  value={airportBuffer}
+                  onChange={(e) => setAirportBuffer(Number(e.target.value))}
+                  className="w-full accent-emerald-500"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 3. Kết Quả Tính Toán Lùi 5 Giai Đoạn (Calculated 5-Step Phase Cards) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+          {/* Bước 1: Giờ cắt hoa */}
+          <div className="p-3.5 rounded-2xl border border-emerald-800/80 bg-emerald-950/40 text-emerald-300 flex flex-col justify-between relative shadow-lg">
+            <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30 self-center">
+              Bước 1: Giờ Vàng Cắt Hoa
+            </span>
+            <p className="text-2xl font-black font-mono my-2 text-white">{computedSchedule.harvestTime}</p>
+            <p className="text-[10px] text-emerald-200">Tại vườn Trại Mát (16-18°C mát mẻ)</p>
+          </div>
+
+          {/* Bước 2: Sơ lạnh Pre-cooling */}
+          <div className="p-3.5 rounded-2xl border border-blue-800/80 bg-blue-950/40 text-blue-300 flex flex-col justify-between relative shadow-lg">
+            <span className="text-[9px] font-black uppercase tracking-wider bg-blue-500/20 px-2 py-0.5 rounded-full border border-blue-500/30 self-center">
+              Bước 2: Sơ Lạnh Pre-Cooling
+            </span>
+            <p className="text-2xl font-black font-mono my-2 text-white">{computedSchedule.precoolingStart}</p>
+            <p className="text-[10px] text-blue-200">{precoolingHours}h hạ nhiệt về 14°C tiêu chuẩn</p>
+          </div>
+
+          {/* Bước 3: Xe 3PL nhận hàng */}
+          <div className="p-3.5 rounded-2xl border border-purple-800/80 bg-purple-950/40 text-purple-300 flex flex-col justify-between relative shadow-lg">
+            <span className="text-[9px] font-black uppercase tracking-wider bg-purple-500/20 px-2 py-0.5 rounded-full border border-purple-500/30 self-center">
+              Bước 3: Xe Xuất Bến QL20
+            </span>
+            <p className="text-2xl font-black font-mono my-2 text-white">{computedSchedule.departureFromFarm}</p>
+            <p className="text-[10px] text-purple-200">Bốc xếp Zero-Wait niêm phong lạnh</p>
+          </div>
+
+          {/* Bước 4: Giờ Cut-off Sân Bay */}
+          <div className="p-3.5 rounded-2xl border border-amber-800/80 bg-amber-950/40 text-amber-300 flex flex-col justify-between relative shadow-lg">
+            <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30 self-center">
+              Bước 4: Cut-Off Kho TCS
+            </span>
+            <p className="text-2xl font-black font-mono my-2 text-white">{computedSchedule.cutoffTime}</p>
+            <p className="text-[10px] text-amber-200">Đã cộng +{passRiskBuffer}p đệm đèo Bảo Lộc</p>
+          </div>
+
+          {/* Bước 5: Cất cánh */}
+          <div className="p-3.5 rounded-2xl border border-indigo-800/80 bg-indigo-950/40 text-indigo-300 flex flex-col justify-between relative shadow-lg">
+            <span className="text-[9px] font-black uppercase tracking-wider bg-indigo-500/20 px-2 py-0.5 rounded-full border border-indigo-500/30 self-center">
+              Bước 5: Cất Cánh Máy Bay
+            </span>
+            <p className="text-2xl font-black font-mono my-2 text-white">{flightDeparture}</p>
+            <p className="text-[10px] text-indigo-200">Chuyến {selectedFlightNumber} đi quốc tế</p>
+          </div>
+        </div>
+
+        {/* Nút Áp Dụng Lịch Thu Hoạch Lên Hệ Thống */}
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800 text-xs">
+          <span className="text-slate-400">
+            Khuyến nghị kỹ thuật: Giờ cắt cành tối ưu tính toán được là <strong className="text-emerald-400 font-mono">{computedSchedule.harvestTime}</strong> (đảm bảo hoa tươi lâu nhất).
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSchedulerSavedToast(`✔ Đã cập nhật lịch thu hoạch: Giờ cắt cành ${computedSchedule.harvestTime} & xuất bến ${computedSchedule.departureFromFarm} cho chuyến ${selectedFlightNumber}`);
+              setTimeout(() => setSchedulerSavedToast(null), 3500);
+            }}
+            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
+          >
+            <Check className="w-4 h-4" />
+            <span>Áp Dụng Lịch Thu Hoạch Này Sang Lô Hoa</span>
+          </button>
         </div>
       </div>
 

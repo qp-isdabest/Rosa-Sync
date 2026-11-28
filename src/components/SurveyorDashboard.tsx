@@ -50,6 +50,9 @@ export default function SurveyorDashboard() {
   const {
     currentUser,
     lot,
+    allLots,
+    selectedLotId,
+    setSelectedLotId,
     schedule,
     iot,
     incident,
@@ -426,9 +429,61 @@ export default function SurveyorDashboard() {
           TAB 2: MASTER DATA LÔ HÀNG & XE LẠNH 3PL
          ========================================================================= */}
       {activeTab === 'master' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fadeIn">
-          {/* Lô hàng Master Data */}
-          <div className="bg-[#0b1120] rounded-3xl border border-slate-800 p-6 shadow-xl space-y-4">
+        <div className="space-y-6 animate-fadeIn">
+          {/* Bộ Chọn Danh Mục Lô Hoa Xuất Khẩu (Multi-Lot Directory) */}
+          <div className="bg-[#0b1120] rounded-3xl border border-slate-800 p-5 shadow-xl space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">🌸</span>
+                <div>
+                  <h3 className="font-black text-white text-sm">Danh Mục &amp; Bộ Chọn Lô Hoa Xuất Khẩu (Master Lot Directory)</h3>
+                  <p className="text-[11px] text-slate-400">Bấm chọn lô hoa để xem toàn bộ hồ sơ chất lượng, chỉ số BSI, vi khí hậu và xe phụ trách</p>
+                </div>
+              </div>
+              <span className="text-[11px] bg-purple-500/10 text-purple-300 font-bold px-3 py-1 rounded-full border border-purple-500/20">
+                4 Lô Hoa Đang Vận Hành Chuỗi Lạnh
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {allLots.map((item) => {
+                const isSelected = selectedLotId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedLotId(item.id)}
+                    className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-purple-950/40 border-purple-500 text-purple-200 shadow-lg ring-1 ring-purple-500/50'
+                        : 'bg-[#070b14] border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between font-mono font-bold text-xs mb-1">
+                        <span className={isSelected ? 'text-white' : 'text-slate-300'}>{item.lotCode}</span>
+                        {isSelected && (
+                          <span className="text-[9px] bg-purple-500 text-slate-950 font-black px-1.5 py-0.2 rounded-full uppercase">
+                            Đang xem
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-bold text-xs text-white truncate">{item.flowerVariety}</p>
+                      <p className="text-[10px] text-slate-400 truncate mt-0.5">{item.exportMarket.split('(')[0]}</p>
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px]">
+                      <span className="text-cyan-400 font-bold">{item.quantityStems.toLocaleString('vi-VN')} cành</span>
+                      <span className="font-mono text-emerald-400 font-bold">{formatVND(item.contractValueVND)}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Lô hàng Master Data */}
+            <div className="bg-[#0b1120] rounded-3xl border border-slate-800 p-6 shadow-xl space-y-4">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
               <div className="w-10 h-10 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-black">
                 🌸
@@ -588,6 +643,7 @@ export default function SurveyorDashboard() {
               </table>
             </div>
           </div>
+        </div>
         </div>
       )}
 
